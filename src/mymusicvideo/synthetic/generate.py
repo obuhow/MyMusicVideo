@@ -911,8 +911,6 @@ def gen_family_p(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         # event json
         ej = output / "media" / f"{fid}_events.json"
         schema.write_json(ej, {"master_events": master, "take_events": take, "ground_truth": gt})
-        for _pth, _role, _fid2 in [(mp, "master", fid + "_master"), (tp, "take", fid + "_take")]:
-            pass
         # one fixture per P scenario referencing both
         rels = [_rel(output, mp), _rel(output, tp), _rel(output, ej)]
         fx = {

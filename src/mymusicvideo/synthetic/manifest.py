@@ -24,7 +24,6 @@ def build_manifest(
     media_list = []
     for fx in fixtures:
         for rel in fx.get("relative_paths", []):
-            dataset_dir / rel
             media_list.append(
                 {
                     "fixture_id": fx["fixture_id"],

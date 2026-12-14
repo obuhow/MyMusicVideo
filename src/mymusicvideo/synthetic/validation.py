@@ -78,15 +78,6 @@ def validate_video_file(path: Path, intended: dict[str, Any]) -> dict[str, Any]:
         if "frame_ids" in intended:
             if ids != intended.get("frame_ids"):
                 errors.append("frame id sequence mismatch")
-        # pts check if provided
-        if "presentation_times" in intended:
-            [
-                f.get("pts_time")
-                for f in video.ffprobe_frames(path)
-                if f.get("media_type") == "video"
-            ]
-            # best-effort: compare count only here
-            pass
         # crc threshold
         if decoded and crc_ok_count < len(decoded):
             errors.append(f"marker crc failures: {len(decoded) - crc_ok_count}")

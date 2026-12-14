@@ -90,30 +90,22 @@ def make_take(
     if fir is not None:
         take = np.convolve(take, fir, mode="full")[: len(take)]
     # noise
+    clean_power = np.mean(take**2) if take.size else 1.0
+    achieved = None
     if noise_snr_db is not None:
-        sig_power = np.mean(take**2) if take.size else 1.0
         snr_linear = 10 ** (noise_snr_db / 10.0)
-        noise_power = sig_power / snr_linear if snr_linear > 0 else sig_power
+        noise_power = clean_power / snr_linear if snr_linear > 0 else clean_power
         noise_std = np.sqrt(noise_power)
         r = rng(seed + 999)
         noise = r.normal(0.0, noise_std, size=take.shape)
         take = take + noise
-        # measure
-        take - (take - noise)  # placeholder
-        {
-            "target_snr_db": noise_snr_db,
-            "noise_std": float(noise_std),
-        }
+        if noise_power > 0:
+            achieved = 10.0 * np.log10(clean_power / noise_power)
     # clip check
     peak = np.max(np.abs(take)) if take.size else 0.0
     if peak > 0.99:
         # scale down to avoid clipping
         take = take / peak * 0.98
-    # measure achieved snr if noise added
-    achieved = None
-    if noise_snr_db is not None:
-        # store target SNR (achieved recompute not possible here)
-        achieved = noise_snr_db
     return take, {
         "offset_ms": offset_ms,
         "drift_ppm": drift_ppm,
@@ -132,8 +124,7 @@ def save_wav(path: Path, samples: np.ndarray, sr: int = SR) -> None:
 
 
 def fir_lowpass(seed: int = 1) -> np.ndarray:
-    rng(seed)
-    # deterministic FIR (moving average + small random taps)
+    # deterministic FIR (moving average)
     taps = np.array([0.25, 0.5, 0.25], dtype=np.float64)
     return taps
 
