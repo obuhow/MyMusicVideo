@@ -1,0 +1,26 @@
+# Integration Report Template
+
+## Task ID
+R1-TX.Y
+
+## Branch
+feat/...
+
+## Base SHA / Candidate SHA
+- ...
+
+## Ancestry and clean tree
+- ...
+
+## Commit / Push / PR
+- Commit SHA: ...
+- Branch: ...
+- PR: ...
+
+## CI
+- Branch CI: URL
+- PR CI: URL
+- JUnit artifact: ...
+
+## Blockers
+- ...

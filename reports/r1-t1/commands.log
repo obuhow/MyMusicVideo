@@ -14,8 +14,8 @@
 0 | swapon --show
 0 | grep -E 'MemTotal|MemAvailable|SwapTotal|SwapFree' /proc/meminfo
 0 | cat /proc/self/cgroup
-1 | cat /sys/fs/cgroup/memory.max            # file absent -> exit 1 (no v1 path; see memory.max note)
-1 | cat /sys/fs/cgroup/cpu.max               # file absent -> exit 1
+1 | cat <redacted>/memory.max            # file absent -> exit 1 (no v1 path; see memory.max note)
+1 | cat <redacted>/cpu.max               # file absent -> exit 1
 
 # --- GPU / acceleration ---
 0 | lspci -nnk | grep -iA3 -E 'vga|3d|display'

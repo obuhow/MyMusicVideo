@@ -1,0 +1,32 @@
+{
+  "task_id": "R1-T4.1",
+  "task_type": "infrastructure",
+  "model": "Beam Contributor",
+  "model_id": "beam-contributor",
+  "provider": "opencode-go",
+  "base_sha": "13eb6f7a1b3451dabbfadb1f52d4fa3f0bf3415c",
+  "candidate_sha": null,
+  "start_time": null,
+  "end_time": null,
+  "duration_seconds": null,
+  "input_tokens": null,
+  "output_tokens": null,
+  "cache_tokens": null,
+  "request_count": null,
+  "http_429_count": null,
+  "throttling_seconds": null,
+  "compaction_count": null,
+  "tests_before": 73,
+  "tests_after": 80,
+  "red_green_evidence": "7 new script tests added and passing; full suite 80 passed",
+  "acceptance_status": "PARTIAL",
+  "first_pass_acceptance": null,
+  "escaped_defects": null,
+  "rework_count": null,
+  "blockers": [
+    "branch CI and PR CI pending push/PR"
+  ],
+  "deviations": [
+    "sanitized historical /sys/fs/cgroup paths in reports/r1-t1/commands.log"
+  ]
+}
