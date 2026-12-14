@@ -47,6 +47,21 @@ jobs:
       - name: Pytest with JUnit XML
         run: uv run pytest -v --junitxml=reports/r1-t2/junit.xml
 
+      - name: Sanitize JUnit XML
+        if: always()
+        run: |
+          uv run python - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("reports/r1-t2/junit.xml")
+          if path.exists():
+              text = path.read_text()
+              text = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', text)
+              text = re.sub(r"/home/[^/\s\"']+", "<repo-root>", text)
+              path.write_text(text)
+          PY
+
       - name: Generate smoke synthetic dataset
         run: uv run python -m mymusicvideo.synthetic generate --family all --profile smoke --seed 42 --output reports/r1-t4/dataset
 
