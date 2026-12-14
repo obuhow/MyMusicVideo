@@ -24,7 +24,7 @@
   "escaped_defects": null,
   "rework_count": null,
   "blockers": [
-    "branch CI and PR CI pending push/PR"
+    "PR creation blocked by missing GitHub CLI/token; branch CI passed"
   ],
   "deviations": [
     "sanitized historical /sys/fs/cgroup paths in reports/r1-t1/commands.log"

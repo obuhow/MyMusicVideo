@@ -1,7 +1,7 @@
 # R1-T4.1 — Acceptance Report
 
 - Task: R1-T4.1 Modular Agent Workflow
-- Status: PARTIAL (local verification PASS; CI/PR pending)
+- Status: PARTIAL (local verification PASS; branch CI PASS; PR creation blocked by missing GitHub auth)
 - Branch: feat/r1-t4.1-modular-agent-workflow
 - Base SHA: 13eb6f7a1b3451dabbfadb1f52d4fa3f0bf3415c
 
@@ -76,6 +76,14 @@ for the before value. File size is not prompt size and not API token consumption
 - `scripts/qa.py`: 1 test PASS (all skips).
 - Full `qa.py` run: PASS (sync, ruff, pytest, privacy).
 
+## 5b. CI verification
+
+- Branch CI: https://github.com/obuhow/MyMusicVideo/actions/runs/49304074615
+- Status: completed / success.
+- Exact SHA: 3969d072ce523708368141ce86b9ec8e1e765ad3.
+- JUnit artifact: junit-results (https://api.github.com/repos/obuhow/MyMusicVideo/actions/artifacts/16761480447/zip).
+- PR CI: NOT RUN (PR not created; no GitHub CLI/token available).
+
 ## 6. Existing and new test counts
 
 - Existing: 73.
@@ -122,7 +130,7 @@ Stop condition: stop after completion; do not start next task
 
 ## 11. Remaining limitations
 
-- CI/PR verification pending (requires push/PR).
+- Branch CI PASS; PR creation blocked by missing GitHub CLI/token.
 - Runtime skill loading verified for one Skill; all eight have valid frontmatter
   and paths.
 - `check_baseline.py` clean-tree check is expected to fail until commit.
