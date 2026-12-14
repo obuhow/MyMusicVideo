@@ -47,11 +47,17 @@ jobs:
       - name: Pytest with JUnit XML
         run: uv run pytest -v --junitxml=reports/r1-t2/junit.xml
 
+      - name: Generate smoke synthetic dataset
+        run: uv run python -m mymusicvideo.synthetic generate --family all --profile smoke --seed 42 --output reports/r1-t4/dataset
+
+      - name: Validate smoke synthetic dataset
+        run: uv run python -m mymusicvideo.synthetic validate --input reports/r1-t4/dataset
+
       - name: Upload JUnit XML
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: junit-r1-t2
+          name: junit-results
           path: reports/r1-t2/junit.xml
           if-no-files-found: error
           retention-days: 30

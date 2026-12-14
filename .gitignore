@@ -29,8 +29,17 @@ datasets/local/*
 experiments/**/media/
 experiments/**/output/
 experiments/**/tmp/
+reports/**/dataset/
+datasets/synthetic/**/media/
 *.tmp
 *.part
+# Generated synthetic media (R1-T4)
+*.mkv
+*.mp4
+*.avi
+*.wav
+*.bin
+*.yuv
 
 # Model weights and exported models
 **/model_weights/
