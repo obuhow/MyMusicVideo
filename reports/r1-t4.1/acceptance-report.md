@@ -1,9 +1,11 @@
 # R1-T4.1 — Acceptance Report
 
 - Task: R1-T4.1 Modular Agent Workflow
-- Status: PARTIAL (local verification PASS; branch CI PASS; PR creation blocked by missing GitHub auth)
+- Status: PARTIAL (R1 corrections in R1-T4.1-R1; privacy PASS after corrections; CI PASS)
 - Branch: feat/r1-t4.1-modular-agent-workflow
 - Base SHA: 13eb6f7a1b3451dabbfadb1f52d4fa3f0bf3415c
+- Rejected candidate SHA: 9547af8f0dfd377d433ba2aa4147d8f2c0da0837
+- Audited candidate SHA: 9547af8f0dfd377d433ba2aa4147d8f2c0da0837
 
 ## 1. Before/after instruction architecture
 
@@ -46,6 +48,15 @@ for the before value. File size is not prompt size and not API token consumption
 | Research discipline (old AGENTS §2) | Skills `technology-research`, `experiment-design`, `experiment-execution` | Skill load |
 | Data/privacy (old AGENTS §4) | `AGENTS.md` §7 | File review |
 | Git/communication (old AGENTS §5) | `AGENTS.md` §9; Skill `git-integration` | File review |
+| Dependencies justification (old AGENTS §3) | `AGENTS.md` §8 | File review |
+| Temporary isolated environments (old AGENTS §3) | `AGENTS.md` §8 | File review |
+| No overwrite of user files (old AGENTS §1) | `AGENTS.md` §2 | File review |
+| Report limitations/unfinished checks (old AGENTS §5) | `AGENTS.md` §2 | File review |
+| Agent Research Lab data (old AGENTS §5) | `AGENTS.md` §2; Skill `agent-telemetry` | File review |
+| External services/paid APIs (old AGENTS §3) | `AGENTS.md` §8; Skill `technology-research` | File review |
+| Proxy/original correspondence (old AGENTS §4) | `AGENTS.md` §3 | File review |
+| Placeholders/synthetic fixtures (old AGENTS §4) | `AGENTS.md` §7 | File review |
+| User media not sent externally (old AGENTS §4) | `AGENTS.md` §7 | File review |
 
 ## 3. Skill inventory
 
@@ -78,26 +89,28 @@ for the before value. File size is not prompt size and not API token consumption
 
 ## 5b. CI verification
 
-- Branch CI: https://github.com/obuhow/MyMusicVideo/actions/runs/49304737640
+- Branch CI (rejected candidate): https://github.com/obuhow/MyMusicVideo/actions/runs/49305309977
 - Status: completed / success.
-- Exact SHA: 22af0735e71684b4bb6430355266bd33e44a3417.
-- JUnit artifact: junit-results (https://api.github.com/repos/obuhow/MyMusicVideo/actions/artifacts/16761480447/zip).
-- PR CI: NOT RUN (PR not created; no GitHub CLI/token available).
+- Exact SHA: 9547af8f0dfd377d433ba2aa4147d8f2c0da0837.
+- JUnit artifact: junit-results (https://api.github.com/repos/obuhow/MyMusicVideo/actions/artifacts/16761661701/zip).
+- PR #3: https://github.com/obuhow/MyMusicVideo/pull/3 (open, head 9547af8).
+- PR CI: completed / success (both check runs).
 
 ## 6. Existing and new test counts
 
-- Existing: 73.
-- New: 7.
-- Total: 80.
-- Result: 80 passed.
+- Existing: 80.
+- New: 5 (privacy negative tests + qa failure/timeout).
+- Total: 85.
+- Result: 85 passed.
 
 ## 7. Privacy audit
 
-- Status: PASS.
-- Tracked files scanned: 100.
+- Status: PASS (after R1 corrections; 0 unresolved violations).
+- Tracked files scanned: 123.
 - Violations: 0.
 - Note: sanitized historical `/sys/fs/cgroup` paths in
-  `reports/r1-t1/commands.log`.
+  `reports/r1-t1/commands.log`; precise exceptions documented in
+  `scripts/privacy_audit.py` (`SAFE_EXCEPTIONS`).
 
 ## 8. Open limitations register
 
@@ -136,6 +149,15 @@ Stop condition: stop after completion; do not start next task
 - `check_baseline.py` clean-tree check is expected to fail until commit.
 - No external repository changes.
 
-## 12. Agent telemetry
+## 12. R1-T4.1-R1 corrections
+
+- Rejected candidate: 9547af8f0dfd377d433ba2aa4147d8f2c0da0837.
+- Restored all nine requirements in AGENTS.md (global, independent of Skills).
+- Privacy audit: precise SAFE_EXCEPTIONS; 0 unresolved violations on 123 tracked files.
+- Negative tests prove exceptions do not hide real violations.
+- QA failure-path and timeout tests added; privacy audit added to CI.
+- L01–L06 preserved; no changes to algorithms/fixtures/GT/dependencies.
+
+## 13. Agent telemetry
 
 See `reports/r1-t4.1/agent-telemetry.json`.

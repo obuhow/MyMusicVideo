@@ -5,7 +5,9 @@
   "model_id": "beam-contributor",
   "provider": "opencode-go",
   "base_sha": "13eb6f7a1b3451dabbfadb1f52d4fa3f0bf3415c",
-  "candidate_sha": null,
+  "candidate_sha": "9547af8f0dfd377d433ba2aa4147d8f2c0da0837",
+  "rejected_candidate_sha": "9547af8f0dfd377d433ba2aa4147d8f2c0da0837",
+  "final_sha_recorded_in": "chat report / CI artifact (not embedded in tracked files)",
   "start_time": null,
   "end_time": null,
   "duration_seconds": null,
@@ -16,17 +18,16 @@
   "http_429_count": null,
   "throttling_seconds": null,
   "compaction_count": null,
-  "tests_before": 73,
-  "tests_after": 80,
-  "red_green_evidence": "7 new script tests added and passing; full suite 80 passed",
-  "acceptance_status": "PARTIAL",
-  "first_pass_acceptance": null,
-  "escaped_defects": null,
-  "rework_count": null,
-  "blockers": [
-    "PR creation blocked by missing GitHub CLI/token; branch CI passed"
-  ],
+  "tests_before": 80,
+  "tests_after": 85,
+  "red_green_evidence": "R1 corrections: privacy exceptions + 3 negative tests; qa failure-path + timeout tests; full suite PASS",
+  "acceptance_status": "PASS (local; exact-SHA CI to be verified after push)",
+  "first_pass_acceptance": false,
+  "escaped_defects": 7,
+  "rework_count": 1,
+  "blockers": [],
   "deviations": [
-    "sanitized historical /sys/fs/cgroup paths in reports/r1-t1/commands.log"
+    "sanitized historical /sys/fs/cgroup paths in reports/r1-t1/commands.log",
+    "R1-T4.1 rejected candidate 9547af8f0dfd377d433ba2aa4147d8f2c0da0837 reworked in R1-T4.1-R1"
   ]
 }

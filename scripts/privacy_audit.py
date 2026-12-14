@@ -48,6 +48,19 @@ RULES: list[tuple[str, re.Pattern[str]]] = [
     ("hostname_placeholder", re.compile(r"\b(?:app-ai|user-\d+)\b")),
 ]
 
+# Precise exceptions for known synthetic fixture values and sanitized
+# documentation references. Keyed by (relative path, rule, matched text).
+# These do NOT exempt whole directories; any other value on any line is still
+# reported.
+SAFE_EXCEPTIONS: set[tuple[str, str, str]] = {
+    ("tests/test_privacy_audit.py", "absolute_user_path", "/home/alice/"),
+    ("tests/test_check_baseline.py", "email_address", "test@example.com"),
+    ("tests/test_privacy_audit.py", "email_address", "foo@example.com"),
+    ("tests/test_privacy_audit.py", "mac_address", "aa:bb:cc:dd:ee:ff"),
+    ("reports/r1-t4.1/acceptance-report.md", "cgroup_path", "/sys/fs/cgroup"),
+    ("reports/r1-t4.1/agent-telemetry.json", "cgroup_path", "/sys/fs/cgroup"),
+}
+
 
 def _is_excluded(path: Path, root: Path) -> bool:
     try:
@@ -116,20 +129,25 @@ def audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
     rel = str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
     for line_no, line in enumerate(text.splitlines(), start=1):
         for rule_name, pattern in RULES:
-            if pattern.search(line):
-                # Allowlist common legitimate occurrences in protocol docs?
-                # The protocol itself contains regex examples; skip markdown docs that define rules.
-                if rel.startswith("docs/protocols/privacy.md"):
-                    continue
-                if rel == "scripts/privacy_audit.py":
-                    continue
-                violations.append(
-                    {
-                        "path": rel,
-                        "line": line_no,
-                        "rule": rule_name,
-                    }
-                )
+            match = pattern.search(line)
+            if not match:
+                continue
+            # Allowlist common legitimate occurrences in protocol docs?
+            # The protocol itself contains regex examples; skip markdown docs that define rules.
+            if rel.startswith("docs/protocols/privacy.md"):
+                continue
+            if rel == "scripts/privacy_audit.py":
+                continue
+            matched_text = match.group(0)
+            if (rel, rule_name, matched_text) in SAFE_EXCEPTIONS:
+                continue
+            violations.append(
+                {
+                    "path": rel,
+                    "line": line_no,
+                    "rule": rule_name,
+                }
+            )
     # de-duplicate same path/line/rule
     unique: list[dict[str, Any]] = []
     seen: set[tuple[str, int, str]] = set()

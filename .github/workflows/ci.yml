@@ -68,6 +68,9 @@ jobs:
       - name: Validate smoke synthetic dataset
         run: uv run python -m mymusicvideo.synthetic validate --input reports/r1-t4/dataset
 
+      - name: Privacy audit
+        run: uv run python scripts/privacy_audit.py --tracked
+
       - name: Upload JUnit XML
         if: always()
         uses: actions/upload-artifact@v4

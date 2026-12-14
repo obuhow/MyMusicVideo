@@ -6,6 +6,8 @@
   "provider": "UNKNOWN",
   "base_sha": null,
   "candidate_sha": null,
+  "rejected_candidate_sha": null,
+  "final_sha_recorded_in": null,
   "start_time": null,
   "end_time": null,
   "duration_seconds": null,

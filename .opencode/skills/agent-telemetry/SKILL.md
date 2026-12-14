@@ -20,6 +20,16 @@ description: Record structured task metadata for Agent Research Lab without inve
 - `docs/templates/agent-telemetry.json`
 - `AGENTS.md`
 
+## SHA semantics
+- `base_sha` — базовый SHA задачи.
+- `candidate_sha` — SHA кандидата, проходящего приёмку/аудит. Это не SHA
+  коммита, содержащего сам telemetry-файл: коммит не может содержать свой
+  собственный SHA. Финальный SHA фиксируется во внешнем артефакте (чат-отчёт,
+  CI artifact) или в `final_sha_recorded_in`.
+- `rejected_candidate_sha` — SHA отклонённого кандидата при rework.
+- `final_sha_recorded_in` — где записан финальный SHA (например, "chat report",
+  "CI artifact").
+
 ## Procedure
 1. Заполнить шаблон telemetry JSON.
 2. Записать Task ID, тип задачи, модель и provider (если известны).
