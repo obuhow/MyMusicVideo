@@ -1,0 +1,7 @@
+probe,key_result,value,unit,note
+PROBE-001,pts_monotonic_in_presentation_order=True,0,packets_without_pts (AVI try),"MP4: DTS<PTS, negative DTS w/ B-frames; PyAV frames arrive in presentation order"
+PROBE-002,vfr_detected=True,1338.889,max_abs_error_ms (frame_index/avg_fps vs PTS),avg_fps reported = 18.1513
+PROBE-003,shared-signal lag error 0 samples (plain & NCC),0.8808,lowest NCC peak_score among shared cases,unrelated score 0.0087; periodic signal = ambiguity risk
+PROBE-004,linear drift model recovers 0/±100/±500 ppm,13.47,worst drift estimation error (ppm),scenario drift_500ppm
+PROBE-005,monotonic=True,1.32,max GT path error (s),mean 0.115 s; repeated verse creates ambiguous second low-cost band
+PROBE-006,PyAV bundled libs differ from system FFmpeg,62.12.101,PyAV libavformat version,system: 58.

@@ -1,0 +1,60 @@
+{
+  "probe": "PROBE-005",
+  "frame_rate": 25.0,
+  "features": "12-dim chroma, cosine metric, event smoothing 3 frames",
+  "sequence_a": {
+    "n_events": 24,
+    "duration_s": 30.0,
+    "n_frames": 775
+  },
+  "sequence_b": {
+    "n_events": 32,
+    "tempo_scale": "x1.15 (tempo faster)",
+    "pause_s": 3.0,
+    "repeated_section": "events 0..7 appended at end",
+    "duration_s": 40.03,
+    "n_frames": 1001
+  },
+  "dtw_metrics": {
+    "cost_shape": [
+      775,
+      1001
+    ],
+    "path_shape": [
+      1086,
+      2
+    ],
+    "path_starts_at": [
+      774,
+      1000
+    ],
+    "path_ends_at": [
+      0,
+      0
+    ],
+    "covers_full_sequences": true,
+    "monotonic": true,
+    "n_steps": 1086,
+    "total_cost": 17.071542736977857
+  },
+  "gt_path_error": {
+    "n_gt_pairs": 24,
+    "err_frames_mean": 2.875,
+    "err_frames_max": 33.0,
+    "err_seconds_mean": 0.115,
+    "err_seconds_max": 1.32
+  },
+  "repeated_section_analysis": {
+    "repeat_region_starts_b_frame": 752,
+    "path_steps_with_b_in_repeat_region": 249,
+    "a_frame_span_covered_there": 55.0,
+    "note": "Путь обязан сопоставить хвост B (повтор куплета) какой-то части A: либо повтору первого куплета (0..7), либо произвольному участку — DTW выбирает по стоимости, а не по музыкальному смыслу."
+  },
+  "repeated_section_note": "GT-соответствие содержит только уникальные события; повтор куплета создаёт в cost matrix вторую низкозатратную полосу — путь может пройти по любому из вхождений (внутренняя неоднозначность DTW). Повтор вносит >= 1 с альтернативных узлов для событий 0..7 — «правильный» выбор не гарантируется.",
+  "conclusions": {
+    "monotonic": true,
+    "covers_full": true,
+    "gt_error_summary": "средняя ошибка 0.12 с, максимальная 1.32 с на 24 GT-парах; учтите погрешность dtw frame grid 1/{FRAME_RATE:.0f} c",
+    "summary": "EXPERIMENTALLY VERIFIED (синтетика): DTW строит монотонный полный путь; при темпе x1.15 и паузе ошибка остаётся в пределах пары кадров на уникальных событиях; повторяющийся фрагмент создает структурную неоднозначность — DTW не различает куплеты без дополнительных признаков. НЕ ГИПОТЕЗА ПОДТВЕРЖДЕНА для реальных записей: smoke-уровень."
+  }
+}

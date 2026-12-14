@@ -1,12 +1,46 @@
 # Literature Review — черновик
 
-- **Статус:** запланирован, систематический обзор не проводился.
+- **Статус:** запланирован, систематический обзор не проводился; стартовые
+  карточки по синхронизации/DTW заполнены в R1-T3.
 - **Этап:** R1.
 - **Назначение:** зафиксировать области поиска и вопросы, на которые обзор должен
   ответить. Ссылки и выводы будут добавляться по мере чтения источников.
 
 > Важно: этот документ не содержит подтверждённых выводов. Любое утверждение о
 > методах ниже — это направление поиска, а не результат обзора.
+
+## 0. Карточки источников, проверенных в R1-T3
+
+Формат карточки: ссылка | задача | метод | применимость. Статусы
+проверки — в technology-review и специализированных документах R1-T3.
+
+1. Müller M., Özer Y., Krause M., Prätzlich T., Driedger J.
+   *Sync Toolbox: A Python Package for Efficient, Robust, and Accurate
+   Music Synchronization.* JOSS 6(64), 2021. DOI: 10.21105/joss.03434.
+   https://joss.theoj.org/papers/10.21105/joss.03434 (обращение 2026-12-14).
+   Задача: синхронизация двух записей одной композиции. Метод: MrMsDTW на
+   CENS/DLNCO-признаках. Проверено: исходники synctoolbox 1.4.2 изучены в
+   отдельном окружении (SOURCE VERIFIED), на реальных данных не испытан.
+2. Müller M., Mattes H., Kurth F. *An Efficient Multiscale Approach to
+   Audio Synchronization.* ISMIR 2006, pp. 192–197. — основа MrMsDTW.
+3. Ewert S., Müller M., Grosche P. *High Resolution Audio Synchronization
+   Using Chroma Onset Features.* ICASSP 2009, pp. 1869–1872. — DLNCO.
+4. Knapp C., Carter G. *The Generalized Correlation Method for Estimation
+   of Time Delay.* IEEE TASSP 24(4), 1976. — GCC-PHAT.
+   https://ieeexplore.ieee.org/document/1162903 (обращение 2026-12-14).
+5. Wang A. *An Industrial-Strength Audio Search Algorithm.* ISMIR 2003. —
+   audio fingerprinting (peaks spectrogram). Реализация не проверялась.
+6. librosa 0.11.0 documentation: librosa.sequence.dtw, feature, onset.
+   https://librosa.org/doc/0.11.0/ (обращение 2026-12-14). SOURCE VERIFIED.
+7. FFmpeg documentation/doxygen 4.4: AVPacket, AVStream, seek API.
+   https://ffmpeg.org/doxygen/4.4/ (обращение 2026-12-14).
+8. Apple TN2258 (архив): AAC priming, encoder delay, edit lists.
+   https://developer.apple.com/library/archive/technnotes/tn2258/_index.html
+   (обращение 2026-12-14).
+
+Критерий включения соблюдён: официальная документация, рецензируемые
+статьи, исходный код. Утверждения о применимости к MyMusicVideo —
+HYPOTHESIS до EXP-002/003.
 
 ## 1. Исследовательские вопросы
 

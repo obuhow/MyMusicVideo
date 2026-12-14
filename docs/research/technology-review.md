@@ -1,8 +1,28 @@
 # Technology Review — черновик
 
-- **Статус:** предварительный обзор. Библиотеки, помеченные «не проверено», не
-  устанавливались и не тестировались в этом репозитории.
+- **Статус:** обновлён в R1-T3 (technology deep research). Библиотеки,
+  помеченные «не проверено», не устанавливались и не тестировались в
+  основном окружении репозитория.
 - **Этап:** R1.
+
+## 0. Что добавил R1-T3
+
+- Проверены фактические версии FFmpeg-библиотек PyAV: **PyAV 17.1.0
+  использует libavutil 60 / libavcodec 62 / libavformat 62 (FFmpeg 8.x),
+  тогда как системный CLI — FFmpeg 4.4.2 (libavutil 56 / libavcodec 58)**
+  (EXPERIMENTALLY VERIFIED, PROBE-006). Это два разных поколения
+  демультиплексоров в одном проекте; каждый путь декодирования
+  валидируется отдельно (EXP-001).
+- Sync Toolbox (synctoolbox 1.4.2) исследован по исходникам в отдельном
+  временном окружении (не в проекте): MIT, Python >=3.10,<3.15,
+  зависимости librosa ≥0.11, numba ≥0.63, music21, pretty_midi, pandas,
+  soundfile, scipy, matplotlib. Ключевой API: sync_via_mrmsdtw (MrMsDTW),
+  audio_to_pitch_features, pitch_to_CENS. Подробности:
+  docs/research/performance-alignment.md.
+- Исследовательские пробы: docs/research/media-timeline.md,
+  audio-synchronization.md, performance-alignment.md,
+  algorithm-comparison.md; предложения экспериментов:
+  experiment-proposals.md; результаты проб: reports/r1-t3/.
 
 ## 1. Уже выбранный базовый стек
 

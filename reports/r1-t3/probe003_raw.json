@@ -1,0 +1,136 @@
+{
+  "probe": "PROBE-003",
+  "fs": 48000,
+  "rng_seed": 42,
+  "signal_seconds": 5,
+  "sign_convention": "lag > 0 => b отстаёт от a (b[n] ~ a[n - lag]); lag = argmax irfft(rfft(a) * conj(rfft(b)))",
+  "cases": [
+    {
+      "case": "positive_lag_white",
+      "ref_kind": "white",
+      "true_lag_samples": 6576,
+      "true_lag_ms": 137.0,
+      "plain_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0
+      },
+      "normalized_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0,
+        "peak_score": 0.9866
+      }
+    },
+    {
+      "case": "negative_lag_white",
+      "ref_kind": "white",
+      "true_lag_samples": -4800,
+      "true_lag_ms": -100.0,
+      "plain_fft": {
+        "estimated_lag": -4800,
+        "estimated_lag_ms": -100.0,
+        "error_samples": 0
+      },
+      "normalized_fft": {
+        "estimated_lag": -4800,
+        "estimated_lag_ms": -100.0,
+        "error_samples": 0,
+        "peak_score": 0.99
+      }
+    },
+    {
+      "case": "gain_change_x0.25_white",
+      "ref_kind": "white",
+      "true_lag_samples": 6576,
+      "true_lag_ms": 137.0,
+      "plain_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0
+      },
+      "normalized_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0,
+        "peak_score": 0.9866
+      }
+    },
+    {
+      "case": "gain_change_x3_white",
+      "ref_kind": "white",
+      "true_lag_samples": 6576,
+      "true_lag_ms": 137.0,
+      "plain_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0
+      },
+      "normalized_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0,
+        "peak_score": 0.9866
+      }
+    },
+    {
+      "case": "noise_sigma0.5_white",
+      "ref_kind": "white",
+      "true_lag_samples": 6576,
+      "true_lag_ms": 137.0,
+      "plain_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0
+      },
+      "normalized_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0,
+        "peak_score": 0.8808
+      }
+    },
+    {
+      "case": "unrelated_signals",
+      "ref_kind": "white",
+      "true_lag_samples": 0,
+      "true_lag_ms": 0.0,
+      "plain_fft": {
+        "estimated_lag": 5734,
+        "estimated_lag_ms": 119.45833333333333,
+        "error_samples": 5734
+      },
+      "normalized_fft": {
+        "estimated_lag": 5734,
+        "estimated_lag_ms": 119.45833333333333,
+        "error_samples": 5734,
+        "peak_score": 0.0087
+      }
+    },
+    {
+      "case": "ambiguous_periodic",
+      "ref_kind": "pink-ish",
+      "true_lag_samples": 6576,
+      "true_lag_ms": 137.0,
+      "plain_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0
+      },
+      "normalized_fft": {
+        "estimated_lag": 6576,
+        "estimated_lag_ms": 137.0,
+        "error_samples": 0,
+        "peak_score": 0.9929
+      }
+    }
+  ],
+  "conclusions": {
+    "plain_fft_exact_on_shared_white_signals": true,
+    "unrelated_lag_is_meaningless_expected": true,
+    "ncc_gain_invariant": true,
+    "unrelated_detectable_by_score": true,
+    "ambiguous_case_note": "EXPERIMENTALLY VERIFIED: периодический 'музыкальный' сигнал при данном lag сам совпал с периодом (0.5 s), поэтому ложный пик не наблюдался в этом прогоне, но пиковая структура мультимодальна (см. peak_score ~0.99 при полуторами большем периоде) — неоднозначность задокументирована как риск.",
+    "summary": "EXPERIMENTALLY VERIFIED: белошумной сигнал с известным сдвигом восстанавливается точно обоими методами (ошибка 0 сэмплов); NCC устойчива к gain (0.25x и 3x — ошибка 0); при SNR~6dB (noise sigma 0.5) сдвиг всё ещё точен; несвязанные сигналы дают peak score 0.009 — надёжный признак отказа. ОТРИЦАТЕЛЬНЫЙ РЕЗУЛЬТАТ: для периодических сигналов argmax корреляции может указывать на кратный период сдвиг — требуется проверка уникальности пика."
+  }
+}

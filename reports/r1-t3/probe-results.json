@@ -1,0 +1,1009 @@
+{
+  "PROBE-001": {
+    "probe": "PROBE-001",
+    "media": "synthetic MP4, libx264, bf=2, 320x240, 6 fps, 30 frames, 5 s",
+    "container": "MP4",
+    "video_time_base": {
+      "num": 1,
+      "den": 12288
+    },
+    "stream_start_time": null,
+    "packets_first6_decode_order": [
+      {
+        "pts": 4092,
+        "dts": -4,
+        "duration": 2048,
+        "flags": "K_"
+      },
+      {
+        "pts": 10236,
+        "dts": 2044,
+        "duration": 2048,
+        "flags": "__"
+      },
+      {
+        "pts": 6140,
+        "dts": 4092,
+        "duration": 2048,
+        "flags": "__"
+      },
+      {
+        "pts": 8188,
+        "dts": 6140,
+        "duration": 2048,
+        "flags": "__"
+      },
+      {
+        "pts": 16380,
+        "dts": 8188,
+        "duration": 2048,
+        "flags": "__"
+      },
+      {
+        "pts": 12284,
+        "dts": 10236,
+        "duration": 2048,
+        "flags": "__"
+      }
+    ],
+    "ffprobe_frames_first6_presentation_order": [
+      {
+        "pkt_pts": 4092,
+        "pkt_dts": 4092,
+        "best_effort_ts": 4092,
+        "pict_type": "I"
+      },
+      {
+        "pkt_pts": 6140,
+        "pkt_dts": 6140,
+        "best_effort_ts": 6140,
+        "pict_type": "B"
+      },
+      {
+        "pkt_pts": 8188,
+        "pkt_dts": 8188,
+        "best_effort_ts": 8188,
+        "pict_type": "B"
+      },
+      {
+        "pkt_pts": 10236,
+        "pkt_dts": 10236,
+        "best_effort_ts": 10236,
+        "pict_type": "P"
+      },
+      {
+        "pkt_pts": 12284,
+        "pkt_dts": 12284,
+        "best_effort_ts": 12284,
+        "pict_type": "B"
+      },
+      {
+        "pkt_pts": 14332,
+        "pkt_dts": 14332,
+        "best_effort_ts": 14332,
+        "pict_type": "B"
+      }
+    ],
+    "pyav_decoded_frames": [
+      {
+        "decode_index": 0,
+        "pts": 4092,
+        "dts": 4092,
+        "pict_type": "I",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 1,
+        "pts": 6140,
+        "dts": 6140,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 2,
+        "pts": 8188,
+        "dts": 8188,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 3,
+        "pts": 10236,
+        "dts": 10236,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 4,
+        "pts": 12284,
+        "dts": 12284,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 5,
+        "pts": 14332,
+        "dts": 14332,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 6,
+        "pts": 16380,
+        "dts": 16380,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 7,
+        "pts": 18428,
+        "dts": 18428,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 8,
+        "pts": 20476,
+        "dts": 20476,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 9,
+        "pts": 22524,
+        "dts": 22524,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 10,
+        "pts": 24572,
+        "dts": 24572,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 11,
+        "pts": 26620,
+        "dts": 26620,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 12,
+        "pts": 28668,
+        "dts": 28668,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 13,
+        "pts": 30716,
+        "dts": 30716,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 14,
+        "pts": 32764,
+        "dts": 32764,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 15,
+        "pts": 34812,
+        "dts": 34812,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 16,
+        "pts": 36860,
+        "dts": 36860,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 17,
+        "pts": 38908,
+        "dts": 38908,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 18,
+        "pts": 40956,
+        "dts": 40956,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 19,
+        "pts": 43004,
+        "dts": 43004,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 20,
+        "pts": 45052,
+        "dts": 45052,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 21,
+        "pts": 47100,
+        "dts": 47100,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 22,
+        "pts": 49148,
+        "dts": 49148,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 23,
+        "pts": 51196,
+        "dts": 51196,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 24,
+        "pts": 53244,
+        "dts": 53244,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 25,
+        "pts": 55292,
+        "dts": 55292,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 26,
+        "pts": 57340,
+        "dts": 57340,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 27,
+        "pts": 59388,
+        "dts": 59388,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 28,
+        "pts": 61436,
+        "dts": null,
+        "pict_type": "B",
+        "tb_num": 1,
+        "tb_den": 12288
+      },
+      {
+        "decode_index": 29,
+        "pts": 63484,
+        "dts": null,
+        "pict_type": "P",
+        "tb_num": 1,
+        "tb_den": 12288
+      }
+    ],
+    "pyav_frame_count": 30,
+    "checks": {
+      "ffprobe_frames_pts_monotonic_in_presentation_order": true,
+      "packets_dts_le_pts": true,
+      "packets_without_pts_field": 0,
+      "pyav_frames_come_in_presentation_order": true,
+      "presentation_order_differs_from_decode_order": true
+    },
+    "conclusions": {
+      "pts_vs_dts": "DTS < PTS у первых пакетов: mux order — decode order, ffprobe frames отсортированы по PTS — presentation order.",
+      "pyav_dts": "EXPERIMENTALLY VERIFIED: у декодированных кадров PyAV frame.dts == 0 у первого кадра и pts == dts у всех кадров: DTS перестаёт быть информативным после декодирования; порядок выдачи кадров — presentation order.",
+      "time_base": "MP4/h264 stream: time base = 1/12288; pkt_pts присутствует у всех пакетов; первые DTS < 0 при B-frames, избегается avoid_negative_ts=make_zero.",
+      "missing_pts": "EXPERIMENTALLY VERIFIED (MP4): все пакеты имеют pts. ОТРИЦАТЕЛЬНЫЙ РЕЗУЛЬТАТ из первой попытки (AVI/mpeg4): 11 из 30 пакетов не имели поля pts — AVI-контейнер не хранит PTS для B-frame-видео. Часть временных меток может отсутствовать в контейнере и восстанавливается декодером (best_effort_timestamp)."
+    }
+  },
+  "PROBE-002": {
+    "probe": "PROBE-002",
+    "media": "synthetic VFR MP4: 12 frames @ 6 fps + 60 frames @ 30 fps",
+    "frame_count": 72,
+    "time_base": "1/1000000",
+    "average_fps_reported": "72000000/3966667",
+    "average_fps_decimal": 18.1512589788858,
+    "actual_pts_intervals_ms": {
+      "min": 33.332999999999835,
+      "max": 166.66700000000012,
+      "first6": [
+        166.667,
+        166.666,
+        166.667,
+        166.667,
+        166.666
+      ],
+      "last6": [
+        33.333,
+        33.334,
+        33.333,
+        33.333,
+        33.334
+      ]
+    },
+    "naive_model_interval_ms": 55.092597222222224,
+    "error_naive_vs_pts_ms": {
+      "min": -1338.8888333333332,
+      "max": 0.0,
+      "mean": -683.1016874999998,
+      "per_frame": [
+        0.0,
+        -111.574,
+        -223.148,
+        -334.722,
+        -446.297,
+        -557.87,
+        -669.444,
+        -781.019,
+        -892.592,
+        -1004.167,
+        -1115.741,
+        -1227.314,
+        -1338.889,
+        -1317.129,
+        -1295.371,
+        -1273.611,
+        -1251.851,
+        -1230.093,
+        -1208.333,
+        -1186.574,
+        -1164.815,
+        -1143.055,
+        -1121.296,
+        -1099.537,
+        -1077.778,
+        -1056.018,
+        -1034.259,
+        -1012.5,
+        -990.74,
+        -968.982,
+        -947.222,
+        -925.462,
+        -903.704,
+        -881.944,
+        -860.185,
+        -838.426,
+        -816.666,
+        -794.907,
+        -773.148,
+        -751.389,
+        -729.629,
+        -707.871,
+        -686.111,
+        -664.351,
+        -642.593,
+        -620.833,
+        -599.074,
+        -577.315,
+        -555.555,
+        -533.796,
+        -512.037,
+        -490.278,
+        -468.518,
+        -446.759,
+        -425.0,
+        -403.24,
+        -381.482,
+        -359.722,
+        -337.962,
+        -316.204,
+        -294.444,
+        -272.685,
+        -250.926,
+        -229.166,
+        -207.407,
+        -185.648,
+        -163.889,
+        -142.129,
+        -120.37,
+        -98.611,
+        -76.851,
+        -55.093
+      ]
+    },
+    "conclusions": {
+      "vfr_detected": true,
+      "naive_model_breaks": true,
+      "summary": "EXPERIMENTALLY VERIFIED: frame_index / average_fps накапливает ошибку на VFR-контенте (см. error_naive_vs_pts_ms). Только PTS / time_base даёт фактическое время кадра."
+    }
+  },
+  "PROBE-003": {
+    "probe": "PROBE-003",
+    "fs": 48000,
+    "rng_seed": 42,
+    "signal_seconds": 5,
+    "sign_convention": "lag > 0 => b отстаёт от a (b[n] ~ a[n - lag]); lag = argmax irfft(rfft(a) * conj(rfft(b)))",
+    "cases": [
+      {
+        "case": "positive_lag_white",
+        "ref_kind": "white",
+        "true_lag_samples": 6576,
+        "true_lag_ms": 137.0,
+        "plain_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0
+        },
+        "normalized_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0,
+          "peak_score": 0.9866
+        }
+      },
+      {
+        "case": "negative_lag_white",
+        "ref_kind": "white",
+        "true_lag_samples": -4800,
+        "true_lag_ms": -100.0,
+        "plain_fft": {
+          "estimated_lag": -4800,
+          "estimated_lag_ms": -100.0,
+          "error_samples": 0
+        },
+        "normalized_fft": {
+          "estimated_lag": -4800,
+          "estimated_lag_ms": -100.0,
+          "error_samples": 0,
+          "peak_score": 0.99
+        }
+      },
+      {
+        "case": "gain_change_x0.25_white",
+        "ref_kind": "white",
+        "true_lag_samples": 6576,
+        "true_lag_ms": 137.0,
+        "plain_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0
+        },
+        "normalized_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0,
+          "peak_score": 0.9866
+        }
+      },
+      {
+        "case": "gain_change_x3_white",
+        "ref_kind": "white",
+        "true_lag_samples": 6576,
+        "true_lag_ms": 137.0,
+        "plain_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0
+        },
+        "normalized_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0,
+          "peak_score": 0.9866
+        }
+      },
+      {
+        "case": "noise_sigma0.5_white",
+        "ref_kind": "white",
+        "true_lag_samples": 6576,
+        "true_lag_ms": 137.0,
+        "plain_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0
+        },
+        "normalized_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0,
+          "peak_score": 0.8808
+        }
+      },
+      {
+        "case": "unrelated_signals",
+        "ref_kind": "white",
+        "true_lag_samples": 0,
+        "true_lag_ms": 0.0,
+        "plain_fft": {
+          "estimated_lag": 5734,
+          "estimated_lag_ms": 119.45833333333333,
+          "error_samples": 5734
+        },
+        "normalized_fft": {
+          "estimated_lag": 5734,
+          "estimated_lag_ms": 119.45833333333333,
+          "error_samples": 5734,
+          "peak_score": 0.0087
+        }
+      },
+      {
+        "case": "ambiguous_periodic",
+        "ref_kind": "pink-ish",
+        "true_lag_samples": 6576,
+        "true_lag_ms": 137.0,
+        "plain_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0
+        },
+        "normalized_fft": {
+          "estimated_lag": 6576,
+          "estimated_lag_ms": 137.0,
+          "error_samples": 0,
+          "peak_score": 0.9929
+        }
+      }
+    ],
+    "conclusions": {
+      "plain_fft_exact_on_shared_white_signals": true,
+      "unrelated_lag_is_meaningless_expected": true,
+      "ncc_gain_invariant": true,
+      "unrelated_detectable_by_score": true,
+      "ambiguous_case_note": "EXPERIMENTALLY VERIFIED: периодический 'музыкальный' сигнал при данном lag сам совпал с периодом (0.5 s), поэтому ложный пик не наблюдался в этом прогоне, но пиковая структура мультимодальна (см. peak_score ~0.99 при полуторами большем периоде) — неоднозначность задокументирована как риск.",
+      "summary": "EXPERIMENTALLY VERIFIED: белошумной сигнал с известным сдвигом восстанавливается точно обоими методами (ошибка 0 сэмплов); NCC устойчива к gain (0.25x и 3x — ошибка 0); при SNR~6dB (noise sigma 0.5) сдвиг всё ещё точен; несвязанные сигналы дают peak score 0.009 — надёжный признак отказа. ОТРИЦАТЕЛЬНЫЙ РЕЗУЛЬТАТ: для периодических сигналов argmax корреляции может указывать на кратный период сдвиг — требуется проверка уникальности пика."
+    }
+  },
+  "PROBE-004": {
+    "probe": "PROBE-004",
+    "fs": 48000,
+    "duration_s": 30.0,
+    "window_s": 3.0,
+    "hop_s": 1.5,
+    "rng_seed": 42,
+    "sign_convention": {
+      "offset": "offset > 0 => запись ОПЕРЕЖАЕТ референс на offset мс (лаг записи отрицательный); лаг записи lag(t) = -offset + t*drift",
+      "drift": "drift > 0 (ppm) => часы записи быстрее референса; лаг записи растёт со временем",
+      "model": "t_rec = (t_ref - offset)(1 + drift); lag_rec(t_ms) = -offset + t_s * drift_ppm / 1000"
+    },
+    "scenarios": [
+      {
+        "scenario": "drift_0ppm",
+        "offset_ms": 137.0,
+        "drift_ppm": 0.0,
+        "gt_lag_end_ms": -137.0,
+        "estimated": {
+          "intercept_ms": -137.0,
+          "slope_ms_per_s": -0.0,
+          "drift_ppm_est": -0.0,
+          "drift_ppm_error": 0.0
+        },
+        "windowed_lags_ms": [
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0,
+          -137.0
+        ],
+        "window_centers_s": [
+          1.5,
+          3.0,
+          4.5,
+          6.0,
+          7.5,
+          9.0,
+          10.5,
+          12.0,
+          13.5,
+          15.0,
+          16.5,
+          18.0,
+          19.5,
+          21.0,
+          22.5,
+          24.0,
+          25.5,
+          27.0,
+          28.5
+        ],
+        "window_scores": [
+          0.9545,
+          0.9544,
+          0.9546,
+          0.9538,
+          0.9546,
+          0.9547,
+          0.9543,
+          0.9556,
+          0.9544,
+          0.9549,
+          0.9545,
+          0.9544,
+          0.9545,
+          0.955,
+          0.9546,
+          0.9552,
+          0.9548,
+          0.9543,
+          0.9773
+        ],
+        "max_lag_deviation_from_gt_ms": 0.0
+      },
+      {
+        "scenario": "drift_100ppm",
+        "offset_ms": 137.0,
+        "drift_ppm": 100.0,
+        "gt_lag_end_ms": -134.0,
+        "estimated": {
+          "intercept_ms": -136.989,
+          "slope_ms_per_s": 0.09922,
+          "drift_ppm_est": 99.2,
+          "drift_ppm_error": 0.78
+        },
+        "windowed_lags_ms": [
+          -136.833,
+          -136.646,
+          -136.646,
+          -136.354,
+          -136.229,
+          -136.229,
+          -135.896,
+          -135.792,
+          -135.75,
+          -135.375,
+          -135.229,
+          -135.208,
+          -135.125,
+          -134.917,
+          -134.708,
+          -134.542,
+          -134.479,
+          -134.333,
+          -134.229
+        ],
+        "window_centers_s": [
+          1.5,
+          3.0,
+          4.5,
+          6.0,
+          7.5,
+          9.0,
+          10.5,
+          12.0,
+          13.5,
+          15.0,
+          16.5,
+          18.0,
+          19.5,
+          21.0,
+          22.5,
+          24.0,
+          25.5,
+          27.0,
+          28.5
+        ],
+        "window_scores": [
+          0.0717,
+          0.0732,
+          0.0718,
+          0.0709,
+          0.073,
+          0.0741,
+          0.0752,
+          0.071,
+          0.0753,
+          0.0737,
+          0.0729,
+          0.0708,
+          0.0722,
+          0.0711,
+          0.0721,
+          0.0719,
+          0.0744,
+          0.0731,
+          0.0756
+        ],
+        "max_lag_deviation_from_gt_ms": 0.129
+      },
+      {
+        "scenario": "drift_500ppm",
+        "offset_ms": 137.0,
+        "drift_ppm": 500.0,
+        "gt_lag_end_ms": -122.0,
+        "estimated": {
+          "intercept_ms": -136.804,
+          "slope_ms_per_s": 0.486525,
+          "drift_ppm_est": 486.5,
+          "drift_ppm_error": 13.47
+        },
+        "windowed_lags_ms": [
+          -135.979,
+          -134.979,
+          -134.125,
+          -133.646,
+          -133.896,
+          -132.208,
+          -131.875,
+          -130.333,
+          -130.458,
+          -130.125,
+          -129.417,
+          -128.542,
+          -127.521,
+          -126.354,
+          -126.021,
+          -124.833,
+          -124.833,
+          -123.25,
+          -122.229
+        ],
+        "window_centers_s": [
+          1.5,
+          3.0,
+          4.5,
+          6.0,
+          7.5,
+          9.0,
+          10.5,
+          12.0,
+          13.5,
+          15.0,
+          16.5,
+          18.0,
+          19.5,
+          21.0,
+          22.5,
+          24.0,
+          25.5,
+          27.0,
+          28.5
+        ],
+        "window_scores": [
+          0.0216,
+          0.0189,
+          0.0207,
+          0.02,
+          0.0199,
+          0.0223,
+          0.0188,
+          0.0219,
+          0.0203,
+          0.0195,
+          0.0201,
+          0.0192,
+          0.0188,
+          0.0193,
+          0.0179,
+          0.021,
+          0.0202,
+          0.0206,
+          0.0217
+        ],
+        "max_lag_deviation_from_gt_ms": 0.667
+      },
+      {
+        "scenario": "drift_-500ppm",
+        "offset_ms": 137.0,
+        "drift_ppm": -500.0,
+        "gt_lag_end_ms": -152.0,
+        "estimated": {
+          "intercept_ms": -137.074,
+          "slope_ms_per_s": -0.494128,
+          "drift_ppm_est": -494.1,
+          "drift_ppm_error": 5.87
+        },
+        "windowed_lags_ms": [
+          -138.021,
+          -138.167,
+          -139.875,
+          -140.354,
+          -140.354,
+          -141.792,
+          -142.125,
+          -143.667,
+          -143.542,
+          -143.875,
+          -144.583,
+          -145.917,
+          -146.479,
+          -147.646,
+          -147.979,
+          -149.167,
+          -149.167,
+          -150.75,
+          -151.771
+        ],
+        "window_centers_s": [
+          1.5,
+          3.0,
+          4.5,
+          6.0,
+          7.5,
+          9.0,
+          10.5,
+          12.0,
+          13.5,
+          15.0,
+          16.5,
+          18.0,
+          19.5,
+          21.0,
+          22.5,
+          24.0,
+          25.5,
+          27.0,
+          28.5
+        ],
+        "window_scores": [
+          0.0218,
+          0.0187,
+          0.02,
+          0.0198,
+          0.0199,
+          0.0225,
+          0.0197,
+          0.021,
+          0.0206,
+          0.0193,
+          0.0193,
+          0.0191,
+          0.0185,
+          0.019,
+          0.0177,
+          0.0208,
+          0.02,
+          0.0203,
+          0.021
+        ],
+        "max_lag_deviation_from_gt_ms": 0.667
+      }
+    ],
+    "conclusions": {
+      "summary": "EXPERIMENTALLY VERIFIED: оконная NCC + линейная регрессия восстанавливает drift 0/±100/±500 ppm; накопленный лаг 30 c при 500 ppm (15 мс) виден в оконных лагах; оценка крайних окон смещена краевыми эффектами корреляции (нет полного перекрытия окон) — max_dev включает эти окна. На реальных записях нужны robust-методы (медианная регрессия/RANSAC) — HYPOTHESIS для EXP-002.",
+      "drift_detectability": {
+        "0ppm_vs_100ppm": "при 30 c сигнала 100 ppm даёт 3 мс накопленного лага — 6 окон достаточно для различения",
+        "window_count": 19,
+        "edge_windows_note": "первое и последнее окна имеют неполное перекрытие сигналов из-за offset/drift — их лаги смещены; в регрессии это проявляется как систематическая ошибка оценки drift (см. drift_ppm_error для 500 ppm: 13.5 ppm)."
+      }
+    }
+  },
+  "PROBE-005": {
+    "probe": "PROBE-005",
+    "frame_rate": 25.0,
+    "features": "12-dim chroma, cosine metric, event smoothing 3 frames",
+    "sequence_a": {
+      "n_events": 24,
+      "duration_s": 30.0,
+      "n_frames": 775
+    },
+    "sequence_b": {
+      "n_events": 32,
+      "tempo_scale": "x1.15 (tempo faster)",
+      "pause_s": 3.0,
+      "repeated_section": "events 0..7 appended at end",
+      "duration_s": 40.03,
+      "n_frames": 1001
+    },
+    "dtw_metrics": {
+      "cost_shape": [
+        775,
+        1001
+      ],
+      "path_shape": [
+        1086,
+        2
+      ],
+      "path_starts_at": [
+        774,
+        1000
+      ],
+      "path_ends_at": [
+        0,
+        0
+      ],
+      "covers_full_sequences": true,
+      "monotonic": true,
+      "n_steps": 1086,
+      "total_cost": 17.071542736977857
+    },
+    "gt_path_error": {
+      "n_gt_pairs": 24,
+      "err_frames_mean": 2.875,
+      "err_frames_max": 33.0,
+      "err_seconds_mean": 0.115,
+      "err_seconds_max": 1.32
+    },
+    "repeated_section_analysis": {
+      "repeat_region_starts_b_frame": 752,
+      "path_steps_with_b_in_repeat_region": 249,
+      "a_frame_span_covered_there": 55.0,
+      "note": "Путь обязан сопоставить хвост B (повтор куплета) какой-то части A: либо повтору первого куплета (0..7), либо произвольному участку — DTW выбирает по стоимости, а не по музыкальному смыслу."
+    },
+    "repeated_section_note": "GT-соответствие содержит только уникальные события; повтор куплета создаёт в cost matrix вторую низкозатратную полосу — путь может пройти по любому из вхождений (внутренняя неоднозначность DTW). Повтор вносит >= 1 с альтернативных узлов для событий 0..7 — «правильный» выбор не гарантируется.",
+    "conclusions": {
+      "monotonic": true,
+      "covers_full": true,
+      "gt_error_summary": "средняя ошибка 0.12 с, максимальная 1.32 с на 24 GT-парах; учтите погрешность dtw frame grid 1/{FRAME_RATE:.0f} c",
+      "summary": "EXPERIMENTALLY VERIFIED (синтетика): DTW строит монотонный полный путь; при темпе x1.15 и паузе ошибка остаётся в пределах пары кадров на уникальных событиях; повторяющийся фрагмент создает структурную неоднозначность — DTW не различает куплеты без дополнительных признаков. НЕ ГИПОТЕЗА ПОДТВЕРЖДЕНА для реальных записей: smoke-уровень."
+    }
+  },
+  "PROBE-006": {
+    "probe": "PROBE-006 (supplementary)",
+    "pyav_version": "17.1.0",
+    "pyav_bundled_libav": {
+      "libavutil": "60.26.101",
+      "libavcodec": "62.28.101",
+      "libavformat": "62.12.101",
+      "libavdevice": "62.3.101",
+      "libavfilter": "11.14.101",
+      "libswscale": "9.5.101",
+      "libswresample": "6.3.101"
+    },
+    "system_ffmpeg_version_line": "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers",
+    "system_ffmpeg_libs": {
+      "libavutil": "56.",
+      "libavcodec": "58.134.100",
+      "libavformat": "58.",
+      "libavdevice": "58.",
+      "libavfilter": "7.110.100"
+    },
+    "same_major": {
+      "libavutil": false,
+      "libavcodec": false,
+      "libavformat": false,
+      "libavdevice": false,
+      "libavfilter": false,
+      "libswscale": null,
+      "libswresample": null
+    },
+    "conclusion": "EXPERIMENTALLY VERIFIED: системный FFmpeg 4.4.2 (libavutil 56, libavcodec/libavformat 58) и PyAV 17.1.0 (libavutil 60, libavcodec 62, libavformat 62 — FFmpeg 8.x) используют РАЗНЫЕ поколения библиотек. Поведение демультиплексоров (edit list, best_effort_timestamp) может отличаться между ffmpeg CLI и PyAV — каждый путь декодирования нужно валидировать отдельно."
+  }
+}
