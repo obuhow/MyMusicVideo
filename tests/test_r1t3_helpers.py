@@ -123,3 +123,37 @@ def test_synth_events_deterministic():
     m2, t2 = probe005.synth_events(10, 42)
     np.testing.assert_array_equal(m1, m2)
     np.testing.assert_array_equal(t1, t2)
+
+
+def test_rescale_negative_pts():
+    assert common.rescale_to_stream_tb(-1, (1, 6), (1, 1000)) == -167
+
+
+def test_rescale_non_integer_time_base():
+    assert common.rescale_to_stream_tb(1, (1001, 30000), (1, 1000)) == 33
+
+
+def test_audio_sample_timestamps():
+    assert common.audio_sample_to_microseconds(44100, 44100) == 1_000_000
+    assert common.audio_sample_to_microseconds(1, 48000) == 21
+    assert common.audio_sample_to_microseconds(48000, 48000) == 1_000_000
+
+
+def test_rescale_long_duration():
+    pts = 60 * 60 * 90000
+    assert common.rescale_to_stream_tb(pts, (1, 90000), (1, 1_000_000)) == 60 * 60 * 1_000_000
+
+
+def test_rescale_explicit_rounding():
+    assert common.rescale_to_stream_tb(1, (1, 4), (1, 2)) == 1
+    assert common.rescale_to_stream_tb(-1, (1, 4), (1, 2)) == -1
+
+
+def test_rescale_missing_timestamp():
+    assert common.rescale_to_stream_tb(None, (1, 1000), (1, 1_000_000)) is None
+    assert common.pts_to_microseconds(None, (1, 1000)) is None
+
+
+def test_ts_to_seconds_missing():
+    assert np.isnan(common.ts_to_seconds(None))
+    assert np.isnan(common.ts_to_seconds("N/A"))
