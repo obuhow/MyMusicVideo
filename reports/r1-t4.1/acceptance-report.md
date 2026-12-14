@@ -78,9 +78,9 @@ for the before value. File size is not prompt size and not API token consumption
 
 ## 5b. CI verification
 
-- Branch CI: https://github.com/obuhow/MyMusicVideo/actions/runs/49304074615
+- Branch CI: https://github.com/obuhow/MyMusicVideo/actions/runs/49304737640
 - Status: completed / success.
-- Exact SHA: 3969d072ce523708368141ce86b9ec8e1e765ad3.
+- Exact SHA: 22af0735e71684b4bb6430355266bd33e44a3417.
 - JUnit artifact: junit-results (https://api.github.com/repos/obuhow/MyMusicVideo/actions/artifacts/16761480447/zip).
 - PR CI: NOT RUN (PR not created; no GitHub CLI/token available).
 
