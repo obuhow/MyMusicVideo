@@ -1,0 +1,39 @@
+# R1-T2 — local verification commands
+
+Environment: <repo-root> (project root)
+Date: 2026-12-14
+Python: 3.10.12 (/usr/bin/python3.10)
+uv: 0.11.28
+FFmpeg/FFprobe: 4.4.2-0ubuntu0.22.04.1
+
+## Commands and outcomes
+
+1. `uv lock`
+   - Resolved 52 packages. Lockfile written to uv.lock.
+
+2. `uv sync --locked --group dev --group research`
+   - Checked 51 packages, no dependency conflicts.
+   - Editable package mymusicvideo 0.1.0 installed from src/.
+
+3. `uv run python -m mymusicvideo.environment > reports/r1-t2/environment.json`
+   - Exit 0, valid JSON, no unhandled exceptions.
+   - FFmpeg/FFprobe available, all mandatory libraries installed.
+
+4. `uv run ruff check .`
+   - All checks passed.
+
+5. `uv run pytest -v --junitxml=reports/r1-t2/junit.xml`
+   - 13 passed, 0 failed.
+   - JUnit XML written to reports/r1-t2/junit.xml (git-ignored; CI publishes it as an artifact).
+
+6. Dependency import smoke check (see imports.txt)
+   - OK: mymusicvideo, numpy, scipy, soundfile, av, psutil, librosa,
+     matplotlib, pandas, cv2, pytest, pytest_cov.
+
+7. `uv pip list` (see dependencies.txt)
+
+## Notes
+
+- GitHub Actions workflow prepared but NOT run remotely: repository has no remote.
+- No sudo, no system package changes, no system Python changes.
+- R1-T1 artifacts under reports/r1-t1/ were preserved unmodified.

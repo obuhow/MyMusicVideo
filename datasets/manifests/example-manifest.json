@@ -1,0 +1,85 @@
+{
+  "dataset_id": "example-session-placeholder",
+  "description": "Пример структуры манифеста. Хеши, длительности и разметка не заполнены намеренно.",
+  "status": "placeholder",
+  "created": "2026-12-14",
+  "notes": [
+    "relative_path указывается относительно корня набора данных.",
+    "duration = null означает, что длительность не измерена.",
+    "sha256 содержит явный placeholder и не является контрольной суммой реального файла."
+  ],
+  "media": [
+    {
+      "media_id": "example-master-audio",
+      "description": "Финальное мастер-аудио композиции (placeholder).",
+      "relative_path": "local/example-session/master.wav",
+      "media_type": "audio",
+      "role": "master_audio",
+      "sha256": "<SHA256_NOT_COMPUTED>",
+      "duration": null,
+      "ground_truth_reference": null,
+      "privacy": "private",
+      "license": "TBD"
+    },
+    {
+      "media_id": "example-take-01",
+      "description": "Take 01, общий план, основное исполнение (placeholder).",
+      "relative_path": "local/example-session/take01_master.mov",
+      "media_type": "video",
+      "role": "take_master",
+      "sha256": "<SHA256_NOT_COMPUTED>",
+      "duration": null,
+      "ground_truth_reference": "docs/protocols/recording.md",
+      "privacy": "private",
+      "license": "TBD"
+    },
+    {
+      "media_id": "example-take-02",
+      "description": "Take 02, средний план (placeholder).",
+      "relative_path": "local/example-session/take02_medium.mov",
+      "media_type": "video",
+      "role": "take_medium",
+      "sha256": "<SHA256_NOT_COMPUTED>",
+      "duration": null,
+      "ground_truth_reference": "docs/protocols/recording.md",
+      "privacy": "private",
+      "license": "TBD"
+    },
+    {
+      "media_id": "example-take-03",
+      "description": "Take 03, крупный план вокала (placeholder).",
+      "relative_path": "local/example-session/take03_vocal_closeup.mov",
+      "media_type": "video",
+      "role": "take_vocal_closeup",
+      "sha256": "<SHA256_NOT_COMPUTED>",
+      "duration": null,
+      "ground_truth_reference": "docs/protocols/recording.md",
+      "privacy": "private",
+      "license": "TBD"
+    },
+    {
+      "media_id": "example-take-04",
+      "description": "Take 04, крупный план рук (placeholder).",
+      "relative_path": "local/example-session/take04_hands_closeup.mov",
+      "media_type": "video",
+      "role": "take_hands_closeup",
+      "sha256": "<SHA256_NOT_COMPUTED>",
+      "duration": null,
+      "ground_truth_reference": "docs/protocols/recording.md",
+      "privacy": "private",
+      "license": "TBD"
+    },
+    {
+      "media_id": "example-take-05",
+      "description": "Take 05, свободное повторное исполнение, цветное освещение (placeholder).",
+      "relative_path": "local/example-session/take05_free_colored.mov",
+      "media_type": "video",
+      "role": "take_free",
+      "sha256": "<SHA256_NOT_COMPUTED>",
+      "duration": null,
+      "ground_truth_reference": "docs/protocols/recording.md",
+      "privacy": "private",
+      "license": "TBD"
+    }
+  ]
+}

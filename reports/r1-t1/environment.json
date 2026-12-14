@@ -1,0 +1,183 @@
+{
+  "task": "R1-T1 Hardware & Environment Audit",
+  "generated_utc": "2026-12-14",
+  "scope_note": "Read-only audit. No packages installed, no system settings changed, no personal media scanned, no model weights downloaded.",
+  "os": {
+    "pretty_name": "Ubuntu 22.04.3 LTS",
+    "id": "ubuntu",
+    "version_id": "22.04",
+    "kernel": "6.8.0-149-generic",
+    "arch": "x86_64"
+  },
+  "cpu": {
+    "vendor": "AuthenticAMD",
+    "model": "AMD Ryzen 7 7840H w/ Radeon 780M Graphics",
+    "family": 25,
+    "model_id": 116,
+    "stepping": 1,
+    "microarchitecture": "Zen 4 (Phoenix)",
+    "physical_cores": 8,
+    "logical_threads": 16,
+    "threads_per_core": 2,
+    "sockets": 1,
+    "max_mhz": 5137,
+    "min_mhz": 400,
+    "l1d_cache": "256 KiB (8 instances)",
+    "l1i_cache": "256 KiB (8 instances)",
+    "l2_cache": "8 MiB (8 instances)",
+    "l3_cache": "16 MiB (1 instance)",
+    "numa_nodes": 1,
+    "scaling_governor": "powersave",
+    "simd": {
+      "sse": true,
+      "sse2": true,
+      "sse3": true,
+      "ssse3": true,
+      "sse4_1": true,
+      "sse4_2": true,
+      "avx": true,
+      "avx2": true,
+      "fma": true,
+      "avx512_f": true,
+      "avx512_dq": true,
+      "avx512_cd": true,
+      "avx512_bw": true,
+      "avx512_vl": true,
+      "avx512_bf16": true,
+      "avx512_vnni": true,
+      "avx512_vbmi": true,
+      "avx512_vbmi2": true,
+      "vaes": true,
+      "sha_ni": true,
+      "aes": true
+    }
+  },
+  "ram": {
+    "mem_total_kb": 13983932,
+    "mem_total_gib": 13.34,
+    "mem_available_gib_at_audit": 5.42,
+    "swap_total_mib": 2048,
+    "swap_used_mib_at_audit": 2048,
+    "swap_device": "/swapfile",
+    "note": "16 GB physical machine; ~2 GB reserved for iGPU UMA; swap was 100% used at audit time (memory pressure).",
+    "cgroup": {
+      "version": 2,
+      "self_cgroup": "<redacted>",
+      "memory_max": "not set (no container limit observed)",
+      "cpu_max": "not set (no quota observed; visible nproc=16)"
+    }
+  },
+  "gpu": [
+    {
+      "vendor": "AMD",
+      "pci_id": "1002:15bf",
+      "model": "Radeon 780M (RADV GFX1103_R1, RDNA3 iGPU)",
+      "type": "integrated",
+      "kernel_driver": "amdgpu",
+      "drm_nodes": ["<redacted>"],
+      "drm_node_access": "readable+writable by user (no render group needed)",
+      "vram_dedicated_bytes": 2147483648,
+      "vram_dedicated_gib": 2.0,
+      "gtt_shared_bytes": 7159771136,
+      "gtt_shared_gib": 6.67,
+      "opengl": {
+        "renderer": "GFX1103_R1 (gfx1103_r1, LLVM 15.0.7, DRM 3.57, 6.8.0-149-generic)",
+        "vendor": "AMD",
+        "version": "23.2.1 (Mesa)",
+        "accelerated": true,
+        "max_core_profile": "4.6"
+      },
+      "vulkan": {
+        "instance_version": "1.3.204",
+        "device_api_version": "1.3.255",
+        "driver_id": "DRIVER_ID_MESA_RADV",
+        "driver_info": "Mesa 23.2.1-1ubuntu3.1~22.04.4",
+        "device_type": "INTEGRATED_GPU",
+        "conformance": "1.3.0.0"
+      },
+      "vaapi": {
+        "driver_lib": "radeonsi_drv_video.so (mesa-va-drivers 23.2.1)",
+        "vainfo_binary": "not installed",
+        "ffmpeg_vaapi_device_init": "OK (verified)",
+        "ffmpeg_vaapi_h264_encode": "OK (verified, BENCH-003)",
+        "ffmpeg_vaapi_h264_decode": "OK (verified, BENCH-002)"
+      },
+      "rocm": "not installed (rocminfo/rocm-smi absent)",
+      "opencl": "clinfo absent; ffmpeg reports opencl hwaccel compiled in; OpenCV built with OpenCL YES; not functionally verified",
+      "cuda": "N/A (no NVIDIA GPU)",
+      "nvenc_nvdec": "N/A (no NVIDIA GPU; ffmpeg lists *_nvenc/*_cuvid encoders but no hardware)",
+      "intel_quicksync": "N/A (no Intel GPU; i965/intel-media VA drivers installed but irrelevant)",
+      "amd_amf": "not available in FFmpeg 4.4 build (no h264_amf/hevc_amf encoders); AMF untested"
+    }
+  ],
+  "storage": {
+    "device_model": "<redacted> (NVMe SSD)",
+    "device_node": "<redacted>",
+    "rotation": "0 (SSD)",
+    "device_size_gib": 931.5,
+    "root_partition": "<redacted>",
+    "filesystem": "ext4",
+    "total_gib": 464,
+    "used_gib": 324,
+    "available_gib": 117,
+    "workspace_mount": "/",
+    "large_video_feasible": "~117 GiB free on ext4; suitable for proxy media and moderate 1080p/4K experiments; monitor for very large intermediates"
+  },
+  "tools": {
+    "python3": {"present": true, "version": "3.10.12", "path": "/usr/bin/python3"},
+    "pip3": {"present": true, "version": "22.0.2"},
+    "uv": {"present": true, "version": "0.11.28"},
+    "venv": {"present": true, "note": "stdlib venv module OK; no active VIRTUAL_ENV"},
+    "conda": {"present": false},
+    "git": {"present": true, "version": "2.34.1"},
+    "gcc": {"present": true, "version": "11.4.0"},
+    "clang": {"present": false},
+    "cmake": {"present": true, "version": "4.5.1"},
+    "ninja": {"present": false},
+    "ffmpeg": {"present": true, "version": "4.4.2-0ubuntu0.22.04.1"},
+    "ffprobe": {"present": true, "version": "4.4.2-0ubuntu0.22.04.1"}
+  },
+  "python_libraries": {
+    "numpy": {"installed": true, "version": "2.2.6", "import_ok": true, "backend": "OpenBLAS 0.3.29 (scipy-openblas, DYNAMIC_ARCH, AVX-512 capable)"},
+    "scipy": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError: No module named 'scipy'"},
+    "librosa": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError: No module named 'librosa'"},
+    "soundfile": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError: No module named 'soundfile'"},
+    "cv2": {"installed": true, "version": "5.0.0", "import_ok": true, "backend": "FFMPEG YES, IPP 2026.0.0, OpenCL YES (no extra features), SIMD YES, pthreads"},
+    "av": {"installed": true, "version": "17.1.0", "import_ok": true},
+    "matplotlib": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError: No module named 'matplotlib'"},
+    "pandas": {"installed": true, "version": "2.3.3", "import_ok": true},
+    "jupyter": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError: No module named 'jupyter'"},
+    "pytest": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError: No module named 'pytest'"},
+    "psutil": {"installed": true, "version": "7.2.2", "import_ok": true},
+    "synctoolbox": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "mediapipe": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "essentia": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "scenedetect": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "opentimelineio": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "torch": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "torchaudio": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "torchvision": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "onnxruntime": {"installed": true, "version": "1.23.2", "import_ok": true, "providers": ["AzureExecutionProvider", "CPUExecutionProvider"], "device": "CPU", "gpu_backend": "none"},
+    "ortools": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"},
+    "demucs": {"installed": false, "version": null, "import_ok": false, "error": "ModuleNotFoundError"}
+  },
+  "ffmpeg": {
+    "version": "4.4.2",
+    "configure_highlights": ["--enable-gpl", "--enable-libaom", "--enable-libvpx", "--enable-libx264 (implied)", "--enable-libx265", "--enable-libdav1d", "--enable-libvidstab", "--enable-libopus", "--enable-libmp3lame", "--enable-ladspa"],
+    "hwaccels_compiled": ["vdpau", "cuda", "vaapi", "qsv", "drm", "opencl"],
+    "video_encoders": {
+      "h264_libx264": true, "hevc_libx265": true, "av1_libaom": true, "av1_svt": false, "av1_rav1e": false,
+      "vp9_libvpx": true, "prores_ks": true, "prores_aw": true, "dnxhd": true,
+      "h264_vaapi": true, "hevc_vaapi": true, "vp9_vaapi": true,
+      "h264_nvenc": "listed-but-no-nvidia-hw", "h264_qsv": "listed-but-no-intel-hw", "h264_amf": false
+    },
+    "audio_encoders": {"pcm_s16le": true, "aac": true, "flac": true, "libopus": true, "libmp3lame": true},
+    "muxers": {"mp4": true, "mov": true, "matroska": true, "wav": true, "webm": true},
+    "filters": {
+      "scale": true, "fps": true, "setpts": true, "trim": true, "concat": true, "overlay": true,
+      "drawtext": true, "loudnorm": true, "aresample": true, "atempo": true, "astats": true,
+      "signalstats": true, "vidstabdetect": true, "vidstabtransform": true, "minterpolate": true
+    },
+    "decoders": {"h264": true, "hevc": true, "av1_libdav1d": true, "vp9": true, "prores": true, "dnxhd": true, "h264_vaapi": "verified", "h264_cuvid": "listed-no-hw"}
+  }
+}

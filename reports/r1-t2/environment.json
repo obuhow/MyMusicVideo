@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "python": {
+    "version": "3.10.12",
+    "implementation": "CPython",
+    "major": 3,
+    "minor": 10,
+    "micro": 12
+  },
+  "platform": {
+    "system": "Linux",
+    "release": "6.8.0-149-generic",
+    "machine": "x86_64"
+  },
+  "libraries": {
+    "numpy": {
+      "installed": true,
+      "version": "2.2.6"
+    },
+    "scipy": {
+      "installed": true,
+      "version": "1.15.3"
+    },
+    "soundfile": {
+      "installed": true,
+      "version": "0.14.0"
+    },
+    "av": {
+      "installed": true,
+      "version": "17.1.0"
+    },
+    "psutil": {
+      "installed": true,
+      "version": "7.2.2"
+    }
+  },
+  "tools": {
+    "ffmpeg": {
+      "available": true,
+      "status": "ok",
+      "version": "4.4.2-0ubuntu0.22.04.1"
+    },
+    "ffprobe": {
+      "available": true,
+      "status": "ok",
+      "version": "4.4.2-0ubuntu0.22.04.1"
+    }
+  },
+  "memory": {
+    "total_bytes": 14319546368,
+    "available_bytes": 5694808064
+  },
+  "disk": {
+    "total_bytes": 497521655808,
+    "used_bytes": 348493271040,
+    "free_bytes": 123707912192
+  }
+}

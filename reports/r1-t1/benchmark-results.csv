@@ -1,0 +1,21 @@
+benchmark,run,backend,parameters,time_s,fps,rtf,size_bytes,peak_ram_mib,status,notes
+BENCH-001,1,libx264,1920x1080 testsrc2 30fps 10s preset=fast crf=23 yuv420p,2.17,138.25,4.61,8003226,797.0,PASS,software H.264 encode
+BENCH-001,2,libx264,1920x1080 testsrc2 30fps 10s preset=fast crf=23 yuv420p,2.03,147.78,4.93,8003226,834.7,PASS,software H.264 encode
+BENCH-001,3,libx264,1920x1080 testsrc2 30fps 10s preset=fast crf=23 yuv420p,1.83,163.93,5.46,8003226,846.0,PASS,software H.264 encode
+BENCH-001,median,libx264,1920x1080 testsrc2 30fps 10s preset=fast crf=23 yuv420p,2.03,147.78,4.93,8003226,834.7,PASS,median of 3 runs
+BENCH-002,1,software,decode bench001.mp4 300 frames to null,0.35,857.14,28.57,,166.1,PASS,software H.264 decode
+BENCH-002,2,software,decode bench001.mp4 300 frames to null,0.29,1034.48,34.48,,166.1,PASS,software H.264 decode
+BENCH-002,3,software,decode bench001.mp4 300 frames to null,0.29,1034.48,34.48,,166.3,PASS,software H.264 decode
+BENCH-002,median,software,decode bench001.mp4 300 frames to null,0.29,1034.48,34.48,,166.1,PASS,median of 3 runs
+BENCH-002,hw,vaapi,decode bench001.mp4 300 frames to null hwaccel=vaapi,0.49,612.24,20.41,,161.0,PASS,hardware H.264 decode verified
+BENCH-003,1,h264_vaapi,1920x1080 testsrc2 30fps 10s qp=23 yuv420p,2.23,134.53,4.48,13767279,119.5,PASS,hardware H.264 encode; full decode validated
+BENCH-003,2,h264_vaapi,1920x1080 testsrc2 30fps 10s qp=23 yuv420p,2.15,139.53,4.65,13767279,119.8,PASS,hardware H.264 encode; full decode validated
+BENCH-003,3,h264_vaapi,1920x1080 testsrc2 30fps 10s qp=23 yuv420p,2.14,140.19,4.67,13767279,120.3,PASS,hardware H.264 encode; full decode validated
+BENCH-003,median,h264_vaapi,1920x1080 testsrc2 30fps 10s qp=23 yuv420p,2.15,139.53,4.65,13767279,119.8,PASS,median of 3 runs
+BENCH-004,1,numpy-fft,60s 48000Hz mono seed=42 known shift 137ms (6576 samples) zero-padded,0.8885,,,6576-samples-error=0,480.7,PASS,measured delay 6576 samples =137.0ms abs_err=0 sample; SciPy absent so NumPy-only path
+BENCH-005,decode,opencv,decode 300 frames 1920x1080 grayscale,0.965,310.88,,,227.9,PASS,baseline decode cost
+BENCH-005,vol,opencv,Variance of Laplacian 300 frames 1920x1080,8.95,33.52,,,227.9,PASS,compute ~27ms/frame
+BENCH-005,diff,opencv,Frame Difference 300 frames 1920x1080,1.098,273.34,,,227.9,PASS,compute ~0.4ms/frame
+BENCH-005,flow,opencv,Farneback dense optical flow 300 frames 640x360,11.011,27.25,,,227.9,PASS,299 frame pairs ~37ms/pair
+BENCH-006,cpu,numpy,float32 2048x2048 matmul 5 reps median (warmup x2),0.0379,,,441.73-GFLOPS,120.1,PASS,OpenBLAS CPU; no GPU provider in onnxruntime
+BENCH-006,gpu,onnxruntime,GPU backend availability check,-,-,-,-,-,SKIPPED,no GPU execution provider (CPUExecutionProvider only)

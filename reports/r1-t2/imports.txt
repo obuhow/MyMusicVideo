@@ -1,0 +1,12 @@
+OK	mymusicvideo	0.1.0
+OK	numpy	2.2.6
+OK	scipy	1.15.3
+OK	soundfile	0.14.0
+OK	av	17.1.0
+OK	psutil	7.2.2
+OK	librosa	0.11.0
+OK	matplotlib	3.10.9
+OK	pandas	2.3.3
+OK	cv2	5.1.0
+OK	pytest	9.2.0
+OK	pytest_cov	7.1.0

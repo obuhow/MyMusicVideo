@@ -1,0 +1,55 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test / lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+junit.xml
+reports/**/junit*.xml
+
+# Local datasets and personal media — never committed
+datasets/local/*
+!datasets/local/README.md
+
+# Generated / derived media
+**/proxy/
+**/proxies/
+**/derived/
+**/renders/
+**/render/
+experiments/**/media/
+experiments/**/output/
+experiments/**/tmp/
+*.tmp
+*.part
+
+# Model weights and exported models
+**/model_weights/
+**/models/
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+
+# Local configuration with secrets
+.env
+.env.*
+secrets.*
+*.local.toml
+*.local.yaml
+*.local.yml
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
