@@ -1,5 +1,9 @@
 # R1-T4 — Acceptance Report
 
+> Historical candidate only: superseded by `dataset-report.md` (R1-T4-R1). The
+> candidate at 58745e9 was not accepted; the 53-test/green-CI claims below did not
+> establish Ground Truth/media integrity and are preserved as audit history.
+
 - Task: R1-T4 Reproducible synthetic media datasets
 - Status: PASS
 - Branch: feat/r1-t4-synthetic-dataset

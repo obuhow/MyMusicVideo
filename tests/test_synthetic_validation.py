@@ -32,5 +32,7 @@ def test_validate_corrupted(tmp_path: Path):
     video.encode_cfr_video(frames, out, Fraction(30, 1))
     dst = tmp_path / "bad.bin"
     video.corrupt_file(out, dst, "invalid")
-    res = validation.validate_corrupted(dst)
+    res = validation.validate_corrupted(
+        dst, mode="invalid", source_path=out, expected_source_frames=4
+    )
     assert res["status"] == "EXPECTED_FAILURE"

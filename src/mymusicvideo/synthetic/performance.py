@@ -79,18 +79,62 @@ def make_p01(seed: int) -> tuple[list[dict], list[dict], dict]:
 
 def make_p02(seed: int) -> tuple[list[dict], list[dict], dict]:
     master = base_events(120.0, 16, seed)
-    # piecewise: first half ratio 1.0, second half 1.1
+    boundary = next(e["onset_s"] for e in master if e["section_id"] == "B")
+    master_end = max(e["onset_s"] + e["duration_s"] for e in master)
+    ratios = [1.0, 1.1]
+    take_boundary = boundary / ratios[0]
+    take_end = take_boundary + (master_end - boundary) / ratios[1]
+    segments = [
+        {
+            "segment_index": 0,
+            "master_start_s": 0.0,
+            "master_end_s": boundary,
+            "take_start_s": 0.0,
+            "take_end_s": take_boundary,
+            "tempo_ratio": ratios[0],
+            "cumulative_offset_s": 0.0,
+        },
+        {
+            "segment_index": 1,
+            "master_start_s": boundary,
+            "master_end_s": master_end,
+            "take_start_s": take_boundary,
+            "take_end_s": take_end,
+            "tempo_ratio": ratios[1],
+            "cumulative_offset_s": take_boundary - boundary,
+        },
+    ]
+
+    def map_time(t: float, segment: dict) -> float:
+        return segment["take_start_s"] + (t - segment["master_start_s"]) / segment["tempo_ratio"]
+
     take = []
-    for e in master:
-        ne = dict(e)
-        ratio = 1.0 if e["section_id"] == "A" else 1.1
-        # need cumulative; approximate by scaling onset within section not exact, but ok
-        ne["onset_s"] = e["onset_s"] / ratio
-        ne["duration_s"] = e["duration_s"] / ratio
-        take.append(ne)
+    correspondence = []
+    for event in master:
+        segment = segments[0] if event["section_id"] == "A" else segments[1]
+        if not (
+            segment["master_start_s"] <= event["onset_s"]
+            and event["onset_s"] + event["duration_s"] <= segment["master_end_s"] + 1e-12
+        ):
+            raise ValueError("P02 event crosses a tempo segment boundary")
+        transformed = dict(event)
+        transformed["onset_s"] = map_time(event["onset_s"], segment)
+        transformed["duration_s"] = event["duration_s"] / segment["tempo_ratio"]
+        take.append(transformed)
+        correspondence.append(
+            {
+                "event_id": event["event_id"],
+                "segment_index": segment["segment_index"],
+                "master_onset_s": event["onset_s"],
+                "take_onset_s": transformed["onset_s"],
+            }
+        )
     gt = {
         "mapping": [{"master": e["event_id"], "take": e["event_id"]} for e in master],
         "piecewise": True,
+        "continuity": "continuous",
+        "segments": segments,
+        "event_correspondence": correspondence,
     }
     return master, take, gt
 

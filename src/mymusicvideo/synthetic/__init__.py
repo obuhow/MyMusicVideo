@@ -7,8 +7,8 @@ implement the researched synchronization/alignment algorithms.
 
 from __future__ import annotations
 
-SCHEMA_VERSION = 1
-DATASET_ID = "synthetic-v1"
-GENERATOR_VERSION = "0.1.0"
+SCHEMA_VERSION = 2
+DATASET_ID = "synthetic-v2"
+GENERATOR_VERSION = "0.2.0"
 
 __all__ = ["SCHEMA_VERSION", "DATASET_ID", "GENERATOR_VERSION"]

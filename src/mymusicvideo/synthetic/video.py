@@ -164,6 +164,7 @@ def encode_cfr_video(
     crf: int | None = 18,
     pix_fmt: str = "yuv420p",
     pts_offset: int = 0,
+    max_b_frames: int = 0,
 ) -> None:
     _require_av()
     _ensure_parent(path)
@@ -178,8 +179,11 @@ def encode_cfr_video(
     stream.height = h
     stream.pix_fmt = pix_fmt
     stream.codec_context.flags |= av.codec.context.Flags.bitexact
+    stream.codec_context.time_base = Fraction(1, 1) / fps
+    stream.codec_context.max_b_frames = max_b_frames
+    stream.time_base = Fraction(1, 1) / fps
     if codec in ("libx264", "libx265") and crf is not None:
-        stream.options = {"crf": str(crf), "preset": "medium"}
+        stream.options = {"crf": str(crf), "preset": "medium", "bf": str(max_b_frames)}
     for i, arr in enumerate(frames):
         vf = av.VideoFrame.from_ndarray(arr.astype(np.uint8), format="rgb24")
         vf = vf.reformat(width=w, height=h, format=pix_fmt)
@@ -215,9 +219,14 @@ def encode_vfr_video(
     stream.height = h
     stream.pix_fmt = pix_fmt
     stream.codec_context.flags |= av.codec.context.Flags.bitexact
+    # PyAV encodes in codec_context.time_base, then rescales packets to the
+    # stream/muxer time base. Setting only stream.time_base silently interprets
+    # input PTS in the codec default (1/24 for libx264), corrupting VFR time.
+    stream.codec_context.time_base = time_base
+    stream.codec_context.max_b_frames = 0
     stream.time_base = time_base
     if codec in ("libx264", "libx265") and crf is not None:
-        stream.options = {"crf": str(crf), "preset": "medium"}
+        stream.options = {"crf": str(crf), "preset": "medium", "bf": "0"}
     for arr, pts in zip(frames, pts_list, strict=False):
         vf = av.VideoFrame.from_ndarray(arr.astype(np.uint8), format="rgb24")
         vf = vf.reformat(width=w, height=h, format=pix_fmt)
@@ -229,23 +238,44 @@ def encode_vfr_video(
     container.close()
 
 
-def encode_lossless_video(frames: Iterable[np.ndarray], path: Path, fps: Fraction) -> None:
+def encode_lossless_video(
+    frames: Iterable[np.ndarray],
+    path: Path,
+    fps: Fraction | None = None,
+    pts_list: list[int] | None = None,
+    time_base: Fraction | None = None,
+) -> None:
     _require_av()
     _ensure_parent(path)
     frames = list(frames)
     if not frames:
         raise ValueError("no frames")
+    if pts_list is not None and len(frames) != len(pts_list):
+        raise ValueError("frames and pts length mismatch")
     h, w = frames[0].shape[:2]
     container = av.open(str(path), mode="w")
     container.flags |= 0x0400
-    stream = container.add_stream("ffv1", rate=Fraction(fps))
+    if pts_list is None:
+        if fps is None:
+            raise ValueError("fps is required without explicit PTS")
+        stream = container.add_stream("ffv1", rate=Fraction(fps))
+        encode_tb = Fraction(1, 1) / fps
+    else:
+        if time_base is None:
+            raise ValueError("time_base is required with explicit PTS")
+        stream = container.add_stream("ffv1")
+        encode_tb = time_base
     stream.width = w
     stream.height = h
     stream.pix_fmt = "bgr0"
     stream.codec_context.flags |= av.codec.context.Flags.bitexact
-    for arr in frames:
+    stream.codec_context.time_base = encode_tb
+    stream.codec_context.max_b_frames = 0
+    stream.time_base = encode_tb
+    for i, arr in enumerate(frames):
         vf = av.VideoFrame.from_ndarray(arr.astype(np.uint8), format="rgb24")
         vf = vf.reformat(width=w, height=h, format="bgr0")
+        vf.pts = i if pts_list is None else int(pts_list[i])
         for pkt in stream.encode(vf):
             container.mux(pkt)
     for pkt in stream.encode():
@@ -261,6 +291,42 @@ def decode_video(path: Path) -> list[tuple[int | None, np.ndarray]]:
             arr = frame.to_ndarray(format="rgb24")
             out.append((frame.pts, arr))
     return out
+
+
+def decode_video_timeline(path: Path) -> dict:
+    """Decode presentation order and retain integer PTS plus rational time."""
+    _require_av()
+    frames: list[dict] = []
+    with av.open(str(path)) as container:
+        stream = container.streams.video[0]
+        stream_tb = Fraction(stream.time_base)
+        for frame in container.decode(stream):
+            arr = frame.to_ndarray(format="rgb24")
+            frame_id, crc_ok, _ = decode_frame_id_from_array(arr)
+            frame_tb = Fraction(frame.time_base or stream_tb)
+            pts = frame.pts
+            frames.append(
+                {
+                    "pts": pts,
+                    "time_base": str(frame_tb),
+                    "presentation_time_s": None
+                    if pts is None
+                    else str(Fraction(pts, 1) * frame_tb),
+                    "frame_id": frame_id,
+                    "crc_ok": crc_ok,
+                    "pict_type": str(frame.pict_type),
+                    "array": arr,
+                }
+            )
+    try:
+        codec_time_base = str(Fraction(stream.codec_context.time_base))
+    except (AttributeError, RuntimeError):
+        codec_time_base = None
+    return {
+        "stream_time_base": str(stream_tb),
+        "codec_time_base": codec_time_base,
+        "frames": frames,
+    }
 
 
 def ffprobe_stream_info(path: Path, timeout: float = 60.0) -> dict:

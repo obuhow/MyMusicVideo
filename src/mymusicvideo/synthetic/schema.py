@@ -24,7 +24,8 @@ class ValidationStatus(str, Enum):
     EXPECTED_FAILURE = "EXPECTED_FAILURE"
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+DATASET_ID = "synthetic-v2"
 
 
 @dataclass

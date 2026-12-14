@@ -19,7 +19,7 @@ def tool_versions() -> dict[str, Any]:
 
 
 def build_manifest(
-    dataset_dir: Path, fixtures: list[dict[str, Any]], dataset_id: str = "synthetic-v1"
+    dataset_dir: Path, fixtures: list[dict[str, Any]], dataset_id: str = schema.DATASET_ID
 ) -> dict[str, Any]:
     media_list = []
     for fx in fixtures:

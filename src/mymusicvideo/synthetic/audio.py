@@ -91,7 +91,7 @@ def make_take(
         take = np.convolve(take, fir, mode="full")[: len(take)]
     # noise
     clean_power = np.mean(take**2) if take.size else 1.0
-    achieved = None
+    analytically_predicted = None
     if noise_snr_db is not None:
         snr_linear = 10 ** (noise_snr_db / 10.0)
         noise_power = clean_power / snr_linear if snr_linear > 0 else clean_power
@@ -99,28 +99,36 @@ def make_take(
         r = rng(seed + 999)
         noise = r.normal(0.0, noise_std, size=take.shape)
         take = take + noise
-        if noise_power > 0:
-            achieved = 10.0 * np.log10(clean_power / noise_power)
-    # clip check
-    peak = np.max(np.abs(take)) if take.size else 0.0
-    if peak > 0.99:
-        # scale down to avoid clipping
-        take = take / peak * 0.98
+        # This is the analytic construction target P_clean / P_noise, not a
+        # measurement of the generated or serialized output.
+        analytically_predicted = 10.0 * np.log10(clean_power / noise_power)
+    pre_clipping_peak = float(np.max(np.abs(take))) if take.size else 0.0
+    clipping_applied = pre_clipping_peak > 0.99
+    if clipping_applied:
+        take = take / pre_clipping_peak * 0.98
+    output_peak = float(np.max(np.abs(take))) if take.size else 0.0
     return take, {
         "offset_ms": offset_ms,
         "drift_ppm": drift_ppm,
         "gain": gain,
         "noise_snr_db_target": noise_snr_db,
-        "achieved_snr_db": achieved,
+        "analytically_predicted_snr_db": analytically_predicted,
         "n_samples": len(take),
         "duration_s": len(take) / SR,
-        "clipping_peak": float(peak),
+        "pre_clipping_peak": pre_clipping_peak,
+        "clipping_applied": clipping_applied,
+        "output_peak": output_peak,
     }
 
 
 def save_wav(path: Path, samples: np.ndarray, sr: int = SR) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     sf.write(str(path), samples.astype(np.float32), sr, subtype="PCM_16")
+
+
+def load_wav(path: Path) -> tuple[np.ndarray, int]:
+    samples, sample_rate = sf.read(str(path), dtype="float64")
+    return samples, int(sample_rate)
 
 
 def fir_lowpass(seed: int = 1) -> np.ndarray:
@@ -137,6 +145,39 @@ def snr_measure(signal: np.ndarray, noise: np.ndarray) -> float:
     return 10 * np.log10(sp / np_)
 
 
+def measure_output_snr(
+    clean_reference: np.ndarray,
+    generated_output: np.ndarray,
+    start: int = 0,
+    end: int | None = None,
+) -> dict[str, float | int | bool]:
+    """Measure SNR on an explicit, sample-aligned interval of actual output."""
+    if clean_reference.shape != generated_output.shape:
+        raise ValueError("clean reference and generated output shapes differ")
+    stop = len(clean_reference) if end is None else end
+    if not 0 <= start < stop <= len(clean_reference):
+        raise ValueError("invalid SNR measurement interval")
+    clean = np.asarray(clean_reference[start:stop], dtype=np.float64)
+    output = np.asarray(generated_output[start:stop], dtype=np.float64)
+    residual = output - clean
+    clean_power = float(np.mean(clean**2))
+    residual_power = float(np.mean(residual**2))
+    measured = (
+        float("inf") if residual_power == 0 else 10.0 * np.log10(clean_power / residual_power)
+    )
+    peak = float(np.max(np.abs(output))) if output.size else 0.0
+    return {
+        "interval_start_sample": start,
+        "interval_end_sample": stop,
+        "alignment": "same sample indices; no lag estimation",
+        "clean_power": clean_power,
+        "residual_power": residual_power,
+        "measured_snr_db": float(measured),
+        "output_peak": peak,
+        "clipping_detected": peak >= 1.0,
+    }
+
+
 def events_to_samples_event_times(times: np.ndarray) -> list[float]:
     return [float(t) for t in times]
 
@@ -144,15 +185,42 @@ def events_to_samples_event_times(times: np.ndarray) -> list[float]:
 # Repeated / ambiguous scenario helpers
 
 
+def make_repeated_fragments(
+    duration_s: float, seed: int
+) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+    """Construct one query and two exact copies at declared sample offsets."""
+    n = int(round(duration_s * SR))
+    query_length = min(SR // 3, n // 6)
+    if query_length < 128:
+        raise ValueError("duration is too short for repeated audio")
+    r = rng(seed + 707)
+    query = np.clip(r.normal(0.0, 0.2, query_length), -0.8, 0.8)
+    repeated = r.normal(0.0, 0.03, n)
+    offsets = [n // 5, (3 * n) // 5]
+    valid_offsets = []
+    for offset in offsets:
+        repeated[offset : offset + query_length] = query
+        valid_offsets.append(
+            {
+                "offset_samples": offset,
+                "valid": True,
+                "target_range": {"start": offset, "end": offset + query_length},
+            }
+        )
+    ground_truth = {
+        "sample_rate": SR,
+        "query_range": {"start": 0, "end": query_length},
+        "valid_offsets": valid_offsets,
+        "ambiguous": True,
+        "comparison": "exact PCM sample equality on the declared query/target overlap",
+    }
+    return query, repeated, ground_truth
+
+
 def make_repeated_master(duration_s: float, seed: int) -> tuple[np.ndarray, list[dict]]:
-    """Master with a repeated section, yielding multiple valid offsets."""
-    times, amps = make_events(duration_s, seed)
-    # duplicate a middle chunk timing by adding same event times + shift
-    sig, _, _ = master_signal(duration_s, seed)
-    # create take = master with a repeated fragment: append copy of first half?
-    # Ground truth: multiple valid offsets; store candidate offsets
-    candidates = [0, int(0.5 * SR)]  # sample offsets
-    return sig, [{"offset_samples": c, "valid": True} for c in candidates]
+    """Backward-compatible wrapper returning the repeated signal and offsets."""
+    _query, repeated, ground_truth = make_repeated_fragments(duration_s, seed)
+    return repeated, ground_truth["valid_offsets"]
 
 
 def make_unrelated(seed: int, duration_s: float = 10.0) -> tuple[np.ndarray, np.ndarray]:

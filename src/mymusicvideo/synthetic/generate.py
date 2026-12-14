@@ -81,12 +81,10 @@ def gen_f01(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         out_path = output / "media" / f"{fid}.mkv"
         video.encode_cfr_video(frames, out_path, fps, codec="libx264", crf=18, pix_fmt="yuv420p")
         intended_ids = list(range(num_frames))
-        [int(video.frame_times_cfr(num_frames, fps)[i] * 1000) for i in range(num_frames)]  # ms
-        # ground truth presentation times as fractions
-        gt_times = [str(video.frame_times_cfr(num_frames, fps)[i]) for i in range(num_frames)]
+        gt_times = video.frame_times_cfr(num_frames, fps)
         fixture = {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
+            "dataset_id": pkg.DATASET_ID,
             "fixture_id": fid,
             "family": "F",
             "description": f"CFR video at {fps} fps",
@@ -105,11 +103,16 @@ def gen_f01(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
             },
             "observed_properties": {},
             "ground_truth": {
-                "frame_times": gt_times,
-                "time_base": "1/" + str(fps.denominator)
-                if fps.numerator == 1
-                else f"{fps.numerator}/{fps.denominator}",
-                "fps": str(fps),
+                "intended_frame_rate": str(fps),
+                "intended_timestamp_time_base": str(Fraction(1, 1) / fps),
+                "frames": [
+                    {
+                        "frame_id": i,
+                        "pts": i,
+                        "presentation_time_s": str(gt_times[i]),
+                    }
+                    for i in intended_ids
+                ],
                 "flash_frames": flash_frames,
             },
             "validation_status": "INVALID",
@@ -157,7 +160,7 @@ def gen_f02(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     intended_ids = list(range(n))
     fixture = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "F02_vfr",
         "family": "F",
         "description": "VFR video with deterministic frame durations",
@@ -172,6 +175,16 @@ def gen_f02(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         },
         "observed_properties": {},
         "ground_truth": {
+            "intended_frame_rate": None,
+            "intended_timestamp_time_base": "1/1000",
+            "frames": [
+                {
+                    "frame_id": i,
+                    "pts": pts_list[i],
+                    "presentation_time_s": str(times[i]),
+                }
+                for i in intended_ids
+            ],
             "presentation_times_ms": pts_list,
             "durations_ms": [schedule[i % len(schedule)] for i in range(n - 1)],
             "schedule_ms": schedule,
@@ -209,12 +222,20 @@ def gen_f03(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     n = frames_for_profile(profile)
     fps = Fraction(30, 1)
     frames = [video.make_base_frame(video.WIDTH, video.HEIGHT, i, n, flash=False) for i in range(n)]
-    out_path = output / "media" / "F03_bframes.mkv"
-    video.encode_cfr_video(frames, out_path, fps, codec="libx264", crf=18, pix_fmt="yuv420p")
+    out_path = output / "media" / "F03_bframes.mp4"
+    video.encode_cfr_video(
+        frames,
+        out_path,
+        fps,
+        codec="libx264",
+        crf=18,
+        pix_fmt="yuv420p",
+        max_b_frames=2,
+    )
     intended_ids = list(range(n))
     fixture = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "F03_bframes",
         "family": "F",
         "description": "H.264 video with B-frames",
@@ -228,7 +249,21 @@ def gen_f03(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
             "frame_ids": intended_ids,
         },
         "observed_properties": {},
-        "ground_truth": {"bframes_requested": True},
+        "ground_truth": {
+            "intended_frame_rate": "30",
+            "intended_timestamp_time_base": "1/30",
+            "frames": [
+                {
+                    "frame_id": i,
+                    "pts": i,
+                    "presentation_time_s": str(Fraction(i, 30)),
+                }
+                for i in intended_ids
+            ],
+            "bframes_requested": True,
+            "max_b_frames": 2,
+            "decode_order": "packets ordered by DTS; frames validated in presentation order",
+        },
         "validation_status": "INVALID",
         "validation_errors": [],
         "media_files": [],
@@ -266,93 +301,93 @@ def gen_f03(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
 
 
 def gen_f04(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
-    # PCM reference + AAC/MP4
     dur = 4.0 if profile != "smoke" else 2.0
-    master, times, amps = audio.master_signal(dur, seed)
-    # impulses/visual flashes not needed
+    master, times, _amps = audio.master_signal(dur, seed)
     pcm_path = output / "media" / "F04_reference.wav"
-    audio.save_wav(pcm_path, master)
-    # AAC
     aac_path = output / "media" / "F04_aac.mp4"
-    _run_ffmpeg(["-i", str(pcm_path), "-c:a", "aac", "-b:a", "128k", "-bitexact", str(aac_path)])
-    fixtures = []
-    # PCM fixture
-    fixture_pcm = {
-        "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
-        "fixture_id": "F04_pcm",
-        "family": "F",
-        "description": "PCM reference for AAC priming",
-        "seed": seed,
-        "generator_version": pkg.GENERATOR_VERSION,
-        "generation_parameters": {"duration_s": dur},
-        "expected_properties": {"sample_rate": 48000, "channels": 1, "min_duration_s": dur * 0.9},
-        "observed_properties": {},
-        "ground_truth": {"event_times_s": [float(t) for t in times]},
-        "validation_status": "INVALID",
-        "validation_errors": [],
-        "media_files": [],
-        "relative_paths": [],
-        "sha256": {},
-        "size_bytes": {},
-        "tool_versions": _tool_versions(),
-        "reproduction_parameters": {
-            "command": (
-                "uv run python -m mymusicvideo.synthetic generate "
-                f"--family timeline --profile {profile} --seed {seed}"
-            )
-        },
-    }
-    for pth, fid in [(pcm_path, "F04_pcm"), (aac_path, "F04_aac")]:
-        fx = dict(fixture_pcm)
-        fx["fixture_id"] = fid
-        rel = _rel(output, pth)
-        fx["relative_paths"] = [rel]
-        fx["media_files"] = [
-            {
-                "relative_path": rel,
-                "media_type": "audio",
-                "role": "pcm" if fid.endswith("pcm") else "aac",
-            }
-        ]
-        s, sz = _sha_size(output, pth)
-        fx["sha256"] = {rel: s}
-        fx["size_bytes"] = {rel: sz}
-        vres = validation.validate_audio_file(pth, fx["expected_properties"])
-        fx["observed_properties"] = vres["observed"]
-        fx["validation_status"] = vres["status"]
-        fx["validation_errors"] = vres["errors"]
-        _write_fixture_json(output, fx)
-        fixtures.append(fx)
-    # edit list attempt: try ffmpeg -ss with copy; mark unsupported if not reliable
     editlist_path = output / "media" / "F04_editlist.mp4"
-    r = _run_ffmpeg(
-        ["-bitexact", "-i", str(aac_path), "-ss", "0.5", "-c", "copy", str(editlist_path)]
+    audio.save_wav(pcm_path, master)
+    encoded = _run_ffmpeg(
+        ["-i", str(pcm_path), "-c:a", "aac", "-b:a", "128k", "-bitexact", str(aac_path)]
     )
-    if r.returncode != 0 or not editlist_path.exists():
-        fx = {
+    if encoded.returncode != 0:
+        raise RuntimeError(f"AAC generation failed: {encoded.stderr.strip()}")
+
+    def base_fixture(fid: str, description: str) -> dict[str, Any]:
+        return {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
-            "fixture_id": "F04_editlist",
+            "dataset_id": pkg.DATASET_ID,
+            "fixture_id": fid,
             "family": "F",
-            "description": "Controlled edit list variant (unsupported)",
+            "description": description,
             "seed": seed,
             "generator_version": pkg.GENERATOR_VERSION,
-            "generation_parameters": {},
-            "expected_properties": {},
+            "generation_parameters": {"duration_s": dur},
+            "expected_properties": {
+                "sample_rate": 48000,
+                "channels": 1,
+                "min_duration_s": dur * 0.4,
+            },
             "observed_properties": {},
-            "ground_truth": {},
-            "validation_status": "UNSUPPORTED",
-            "validation_errors": ["unable to create controlled edit list with available tools"],
+            "ground_truth": {"event_times_s": [float(t) for t in times]},
+            "validation_status": "INVALID",
+            "validation_errors": [],
             "media_files": [],
             "relative_paths": [],
             "sha256": {},
             "size_bytes": {},
             "tool_versions": _tool_versions(),
-            "reproduction_parameters": {},
+            "reproduction_parameters": {
+                "command": (
+                    "uv run python -m mymusicvideo.synthetic generate "
+                    f"--family timeline --profile {profile} --seed {seed}"
+                )
+            },
         }
-        _write_fixture_json(output, fx)
+
+    fixtures = []
+    for path, fid, role in [
+        (pcm_path, "F04_pcm", "pcm"),
+        (aac_path, "F04_aac", "aac"),
+    ]:
+        fx = base_fixture(fid, f"PCM/AAC event timeline ({role})")
+        if role == "aac":
+            fx["ground_truth"]["reference_relative_path"] = _rel(output, pcm_path)
+            fx["ground_truth"]["event_alignment_tolerance_s"] = 0.05
+        rel = _rel(output, path)
+        fx["relative_paths"] = [rel]
+        fx["media_files"] = [{"relative_path": rel, "media_type": "audio", "role": role}]
+        fx["sha256"] = {rel: schema.sha256_file(path)}
+        fx["size_bytes"] = {rel: path.stat().st_size}
         fixtures.append(fx)
+
+    edit = _run_ffmpeg(
+        ["-bitexact", "-i", str(aac_path), "-ss", "0.5", "-c", "copy", str(editlist_path)]
+    )
+    fx = base_fixture("F04_editlist", "Controlled MP4 edit-list variant")
+    fx["generation_parameters"].update(
+        {"requested_start_s": 0.5, "ffmpeg_returncode": edit.returncode}
+    )
+    fx["ground_truth"].update(
+        {
+            "source_event_times_s": [float(t) for t in times],
+            "event_times_s": [float(t - 0.5) for t in times if t >= 0.5],
+            "requested_edit_start_s": "1/2",
+            "reference_relative_path": _rel(output, aac_path),
+            "requires_verified_container_edit": True,
+        }
+    )
+    if edit.returncode == 0 and editlist_path.exists():
+        rel = _rel(output, editlist_path)
+        fx["relative_paths"] = [rel]
+        fx["media_files"] = [{"relative_path": rel, "media_type": "audio", "role": "edit_list"}]
+        fx["sha256"] = {rel: schema.sha256_file(editlist_path)}
+        fx["size_bytes"] = {rel: editlist_path.stat().st_size}
+    else:
+        fx["observed_properties"] = {
+            "generation_error": edit.stderr.replace(str(editlist_path), "<file>").strip()
+        }
+    fixtures.append(fx)
     return fixtures
 
 
@@ -388,6 +423,8 @@ def gen_f05(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         "mpeg4",
         "-q:v",
         "5",
+        "-bf",
+        "2",
         str(avi_path),
     ]
     subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
@@ -395,24 +432,15 @@ def gen_f05(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         raw_path.unlink()
     except FileNotFoundError:
         pass
-    # inspect packets
-    missing_packet = 0
-    missing_frame = 0
-    try:
-        pkts = video.ffprobe_packets(avi_path)
-        for p in pkts:
-            if p.get("pts") is None or p.get("pts") == "N/A":
-                missing_packet += 1
-        frms = video.ffprobe_frames(avi_path)
-        for f in frms:
-            if f.get("pts") is None:
-                missing_frame += 1
-    except Exception:
-        pass
-    intended = {"width": video.WIDTH, "height": video.HEIGHT, "frame_count": n}
+    intended = {
+        "width": video.WIDTH,
+        "height": video.HEIGHT,
+        "frame_count": n,
+        "frame_ids": list(range(n)),
+    }
     fixture = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "F05_missing_ts",
         "family": "F",
         "description": "AVI with potentially missing packet PTS",
@@ -422,9 +450,15 @@ def gen_f05(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         "expected_properties": intended,
         "observed_properties": {},
         "ground_truth": {
-            "missing_packet_pts_count": missing_packet,
-            "missing_frame_pts_count": missing_frame,
-            "note": "packet PTS absence does not imply decoded frame PTS absence",
+            "intended_frame_rate": "30",
+            "intended_timestamp_time_base": "1/30",
+            "intended_frame_count": n,
+            "scenario": (
+                "packet PTS may be absent; decoded/reconstructed PTS are observed separately"
+            ),
+            "reconstruction_method": (
+                "decoder best-effort timestamps; not ground-truth substitution"
+            ),
         },
         "validation_status": "INVALID",
         "validation_errors": [],
@@ -467,10 +501,15 @@ def gen_f06(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     out_path = output / "media" / "F06_nonzero_start.mkv"
     # deterministic non-zero start via PTS offset (1.5s at 30 fps = 45 ticks)
     video.encode_cfr_video(frames, out_path, fps, codec="libx264", crf=18, pts_offset=45)
-    intended = {"width": video.WIDTH, "height": video.HEIGHT, "frame_count": n}
+    intended = {
+        "width": video.WIDTH,
+        "height": video.HEIGHT,
+        "frame_count": n,
+        "frame_ids": list(range(n)),
+    }
     fixture = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "F06_nonzero_start",
         "family": "F",
         "description": "Stream with non-zero start time",
@@ -479,7 +518,19 @@ def gen_f06(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         "generation_parameters": {"intended_offset_s": 1.5},
         "expected_properties": intended,
         "observed_properties": {},
-        "ground_truth": {"intended_start_offset_s": 1.5},
+        "ground_truth": {
+            "intended_frame_rate": "30",
+            "intended_timestamp_time_base": "1/30",
+            "frames": [
+                {
+                    "frame_id": i,
+                    "pts": i + 45,
+                    "presentation_time_s": str(Fraction(i + 45, 30)),
+                }
+                for i in range(n)
+            ],
+            "intended_start_offset_s": "3/2",
+        },
         "validation_status": "INVALID",
         "validation_errors": [],
         "media_files": [],
@@ -523,15 +574,24 @@ def gen_f07(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     frames = [video.make_base_frame(video.WIDTH, video.HEIGHT, i, n) for i in range(n)]
     src_path = output / "media" / "F07_source_vfr.mkv"
     tb = Fraction(1, 1000)
-    video.encode_vfr_video(frames, pts_list, src_path, tb, codec="libx264", crf=18)
+    video.encode_lossless_video(frames, src_path, pts_list=pts_list, time_base=tb)
     fixtures = []
     # A: lossless same timeline identical pixels
     proxy_a = output / "media" / "F07_proxy_lossless.mkv"
-    video.encode_lossless_video(frames, proxy_a, Fraction(30, 1))
-    # mapping: frame i -> i
+    video.encode_lossless_video(frames, proxy_a, pts_list=pts_list, time_base=tb)
     mapping = [
-        {"source_frame_id": i, "output_frame_id": i, "source_pts_ms": pts_list[i]} for i in range(n)
+        {
+            "source_frame_id": i,
+            "output_frame_id": i,
+            "source_pts": pts_list[i],
+            "source_time_base": "1/1000",
+            "source_presentation_time_s": str(times[i]),
+            "output_pts": pts_list[i],
+            "output_time_base": "1/1000",
+        }
+        for i in range(n)
     ]
+    mapping_b = [dict(entry) for entry in mapping]
     # B: lossy same timeline
     proxy_b = output / "media" / "F07_proxy_lossy.mkv"
     # lossy same frames/timestamps via VFR encode
@@ -557,9 +617,14 @@ def gen_f07(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         mapping_c.append(
             {
                 "output_frame_index": k,
+                "output_frame_id": src_idx,
                 "source_frame_id": src_idx,
-                "source_pts_ms": int(times[src_idx] * 1000),
-                "output_pts_s": str(t_out),
+                "source_pts": pts_list[src_idx],
+                "source_time_base": "1/1000",
+                "source_presentation_time_s": str(times[src_idx]),
+                "output_pts": k,
+                "output_time_base": "1/30",
+                "output_presentation_time_s": str(t_out),
             }
         )
     proxy_c = output / "media" / "F07_proxy_cfr.mkv"
@@ -568,7 +633,12 @@ def gen_f07(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     mapping_path = output / "media" / "F07_mapping.json"
     schema.write_json(
         mapping_path,
-        {"A": mapping, "C": mapping_c, "policy": "floor (largest source pts <= output pts)"},
+        {
+            "A": mapping,
+            "B": mapping_b,
+            "C": mapping_c,
+            "policy": "A/B: identity; C: floor (largest source pts <= output pts)",
+        },
     )
     # fixture for source + proxies
     intended = {
@@ -585,7 +655,7 @@ def gen_f07(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     ]:
         fx = {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
+            "dataset_id": pkg.DATASET_ID,
             "fixture_id": fid,
             "family": "F",
             "description": f"Proxy mapping {role}",
@@ -594,9 +664,49 @@ def gen_f07(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
             "generation_parameters": {"role": role},
             "expected_properties": intended
             if role != "proxy_cfr"
-            else {"width": video.WIDTH, "height": video.HEIGHT, "frame_count": out_frames_count},
+            else {
+                "width": video.WIDTH,
+                "height": video.HEIGHT,
+                "frame_count": out_frames_count,
+                "frame_ids": [entry["source_frame_id"] for entry in mapping_c],
+            },
             "observed_properties": {},
-            "ground_truth": {"mapping_file": "F07_mapping.json", "policy": "floor"},
+            "ground_truth": (
+                {
+                    "intended_frame_rate": None,
+                    "intended_timestamp_time_base": "1/1000",
+                    "frames": [
+                        {
+                            "frame_id": i,
+                            "pts": pts_list[i],
+                            "presentation_time_s": str(times[i]),
+                        }
+                        for i in range(n)
+                    ],
+                    "source_relative_path": _rel(output, src_path),
+                }
+                if role in ("source", "proxy_lossless", "proxy_lossy")
+                else {
+                    "intended_frame_rate": "30",
+                    "intended_timestamp_time_base": "1/30",
+                    "frames": [
+                        {
+                            "frame_id": entry["source_frame_id"],
+                            "pts": entry["output_pts"],
+                            "presentation_time_s": entry["output_presentation_time_s"],
+                        }
+                        for entry in mapping_c
+                    ],
+                    "source_relative_path": _rel(output, src_path),
+                }
+            )
+            | {
+                "mapping_file": "media/F07_mapping.json",
+                "mapping_key": {"proxy_lossless": "A", "proxy_lossy": "B", "proxy_cfr": "C"}.get(
+                    role
+                ),
+                "proxy_mode": role,
+            },
             "validation_status": "INVALID",
             "validation_errors": [],
             "media_files": [],
@@ -623,7 +733,7 @@ def gen_f07(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     mrel = _rel(output, mapping_path)
     fxm = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "F07_mapping",
         "family": "F",
         "description": "Proxy mapping data",
@@ -662,16 +772,24 @@ def gen_f08(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         rel = _rel(output, dst)
         fx = {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
+            "dataset_id": pkg.DATASET_ID,
             "fixture_id": f"F08_{mode}",
             "family": "F",
             "description": f"Corrupted media: {mode}",
             "seed": seed,
             "generator_version": pkg.GENERATOR_VERSION,
             "generation_parameters": {"mode": mode},
-            "expected_properties": {},
+            "expected_properties": {
+                "corruption_mode": mode,
+                "expected_decoding": "failure" if mode == "invalid" else "recorded_outcome",
+                "source_frame_count": n,
+            },
             "observed_properties": vres["observed"],
-            "ground_truth": {"corruption_mode": mode},
+            "ground_truth": {
+                "corruption_mode": mode,
+                "source_relative_path": _rel(output, base),
+                "deterministic_mutation": True,
+            },
             "validation_status": vres["status"],
             "validation_errors": vres["errors"],
             "media_files": [],
@@ -718,11 +836,14 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
     # A08 unrelated
     master_path_rel = _rel(output, master_path)
     audio.save_wav(master_path, master)
+    # All derived PCM fixtures use the actual serialized master as reference,
+    # so validation does not compare transforms against pre-quantization audio.
+    master, _ = audio.load_wav(master_path)
     msha, msz = _sha_size(output, master_path)
     # master fixture
     fxm = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "A_master",
         "family": "A",
         "description": "Master audio for sync fixtures",
@@ -758,7 +879,7 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         intended = {"sample_rate": 48000, "channels": 1, "min_duration_s": 1.0}
         fx = {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
+            "dataset_id": pkg.DATASET_ID,
             "fixture_id": sid,
             "family": "A",
             "description": f"Audio sync scenario {sid}",
@@ -770,16 +891,29 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
                 "gain": gain,
                 "snr_db": snr,
             },
-            "expected_properties": intended,
+            "expected_properties": intended | {"sample_count": info["n_samples"]},
             "observed_properties": {},
             "ground_truth": {
+                "master_relative_path": master_path_rel,
+                "transform_seed": seed,
+                "fir_taps": fir.tolist() if fir is not None else None,
                 "model": "t_take = (t_master - offset_s) * (1 + drift_ppm*1e-6)",
                 "offset_ms": offset,
                 "drift_ppm": drift,
+                "gain": gain,
                 "a": 1.0 + drift * 1e-6,
                 "b_s": -(offset / 1000.0) * (1.0 + drift * 1e-6),
                 "offset_samples_nominal": int(round(offset / 1000.0 * 48000)),
-                "achieved_snr_db": info.get("achieved_snr_db"),
+                "target_snr_db": snr,
+                "analytically_predicted_snr_db": info.get("analytically_predicted_snr_db"),
+                "snr_measurement": {
+                    "interval_start_sample": 0,
+                    "interval_end_sample": info["n_samples"],
+                    "alignment": "same sample indices; PCM16 quantization included",
+                    "maximum_abs_error_db": 0.5,
+                }
+                if snr is not None
+                else None,
                 "info": info,
             },
             "validation_status": "INVALID",
@@ -803,13 +937,16 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         fixtures.append(fx)
 
     # A07 repeated ambiguous
-    sig_r, cands = audio.make_repeated_master(dur, seed)
+    query_r, sig_r, repeat_gt = audio.make_repeated_fragments(dur, seed)
+    qp = output / "media" / "A07_query.wav"
     rp = output / "media" / "A07_repeated.wav"
+    audio.save_wav(qp, query_r)
     audio.save_wav(rp, sig_r)
+    query_rel = _rel(output, qp)
     rel = _rel(output, rp)
     fx = {
         "schema_version": SCHEMA_VERSION,
-        "dataset_id": "synthetic-v1",
+        "dataset_id": pkg.DATASET_ID,
         "fixture_id": "A07_repeated_ambiguous",
         "family": "A",
         "description": "Repeated fragments with ambiguous offset",
@@ -818,20 +955,25 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         "generation_parameters": {},
         "expected_properties": {"sample_rate": 48000, "channels": 1, "min_duration_s": 1.0},
         "observed_properties": {},
-        "ground_truth": {"valid_offsets": cands, "ambiguous": True},
+        "ground_truth": repeat_gt
+        | {"query_relative_path": query_rel, "repeated_relative_path": rel},
         "validation_status": "INVALID",
         "validation_errors": [],
         "media_files": [],
-        "relative_paths": [rel],
+        "relative_paths": [query_rel, rel],
         "sha256": {},
         "size_bytes": {},
         "tool_versions": _tool_versions(),
         "reproduction_parameters": {},
     }
+    qs, qsz = _sha_size(output, qp)
     s, sz = _sha_size(output, rp)
-    fx["sha256"] = {rel: s}
-    fx["size_bytes"] = {rel: sz}
-    fx["media_files"] = [{"relative_path": rel, "media_type": "audio", "role": "repeated"}]
+    fx["sha256"] = {query_rel: qs, rel: s}
+    fx["size_bytes"] = {query_rel: qsz, rel: sz}
+    fx["media_files"] = [
+        {"relative_path": query_rel, "media_type": "audio", "role": "query"},
+        {"relative_path": rel, "media_type": "audio", "role": "repeated"},
+    ]
     vres = validation.validate_audio_file(rp, fx["expected_properties"])
     fx["observed_properties"] = vres["observed"]
     fx["validation_status"] = vres["status"]
@@ -849,7 +991,7 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         rel = _rel(output, pth)
         fx = {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
+            "dataset_id": pkg.DATASET_ID,
             "fixture_id": fid,
             "family": "A",
             "description": "Independent signals without common source",
@@ -858,7 +1000,11 @@ def gen_family_a(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
             "generation_parameters": {},
             "expected_properties": {"sample_rate": 48000, "channels": 1, "min_duration_s": 1.0},
             "observed_properties": {},
-            "ground_truth": {"valid_correspondence": None},
+            "ground_truth": {
+                "valid_correspondence": None,
+                "pair_relative_path": _rel(output, p2 if pth == p1 else p1),
+                "negative_control": "signals are independently seeded and must not be sample-equal",
+            },
             "validation_status": "INVALID",
             "validation_errors": [],
             "media_files": [],
@@ -915,7 +1061,7 @@ def gen_family_p(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         rels = [_rel(output, mp), _rel(output, tp), _rel(output, ej)]
         fx = {
             "schema_version": SCHEMA_VERSION,
-            "dataset_id": "synthetic-v1",
+            "dataset_id": pkg.DATASET_ID,
             "fixture_id": fid,
             "family": "P",
             "description": f"Performance alignment scenario {fid}",
@@ -924,8 +1070,8 @@ def gen_family_p(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
             "generation_parameters": {},
             "expected_properties": {"sample_rate": 48000, "channels": 1, "min_duration_s": 1.0},
             "observed_properties": {},
-            "ground_truth": gt,
-            "validation_status": "VALID",
+            "ground_truth": gt | {"events_relative_path": _rel(output, ej)},
+            "validation_status": "INVALID",
             "validation_errors": [],
             "media_files": [],
             "relative_paths": rels,
@@ -986,6 +1132,14 @@ def generate(
     if family in ("performance", "p", "all"):
         if fixture is None or fixture.startswith("P"):
             all_fixtures += gen_family_p(output, seed, profile)
+    # A single independent validation pass owns final observed values/status.
+    # Ground truth is never repaired from encoded timestamps or other output.
+    for fixture_item in all_fixtures:
+        result = validation.validate_fixture(output, fixture_item)
+        fixture_item["observed_properties"] = result["observed"]
+        fixture_item["validation_status"] = result["status"]
+        fixture_item["validation_errors"] = result["errors"]
+        _write_fixture_json(output, fixture_item)
     # write aggregate manifest
     manifest_obj = manifest.build_manifest(output, all_fixtures)
     manifest.write_manifest(output / "manifest.json", manifest_obj)

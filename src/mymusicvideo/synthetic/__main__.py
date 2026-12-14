@@ -29,26 +29,18 @@ def cmd_validate(args: argparse.Namespace) -> int:
     if not manifest_path.exists():
         print("manifest.json not found", file=sys.stderr)
         return 1
-    import json
-
-    data = json.loads(manifest_path.read_text())
-    errors = 0
-    for fx in data.get("fixtures", []):
-        for rel in fx.get("relative_paths", []):
-            p = inp / rel
-            if not validation.check_path_inside(p, inp):
-                print(f"path escapes input: {rel}", file=sys.stderr)
-                errors += 1
-                continue
-            if not p.exists():
-                print(f"missing file: {rel}", file=sys.stderr)
-                errors += 1
-    # status summary
     from collections import Counter
 
-    c = Counter(fx.get("validation_status") for fx in data.get("fixtures", []))
-    print("statuses:", dict(c))
-    return 1 if errors else 0
+    result = validation.validate_dataset(inp)
+    statuses = Counter(item["status"] for item in result["fixture_results"])
+    print("statuses:", dict(statuses))
+    print(
+        f"independently validated {len(result['fixture_results'])} fixtures; "
+        f"families={len(result['covered_families'])}/22"
+    )
+    for error in result["errors"]:
+        print(error, file=sys.stderr)
+    return 1 if result["status"] == "INVALID" else 0
 
 
 def main(argv=None) -> int:

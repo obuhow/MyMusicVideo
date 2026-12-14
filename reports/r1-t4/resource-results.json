@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "task": "R1-T4-R1",
+  "seed": 42,
+  "runs": {
+    "smoke-a": {
+      "profile": "smoke",
+      "run": "a",
+      "fixture_count": 43,
+      "family_count": 22,
+      "status_counts": {
+        "VALID": 42,
+        "EXPECTED_FAILURE": 1
+      },
+      "file_count": 101,
+      "total_bytes": 17433327,
+      "content_sha256": "cb28e68db9567f1a5189ff4723a6cea9118f0d4286a3b3037c43b660720f4329",
+      "manifest_sha256": "8845d997c00137d4bb0462bfc112826b02d68e51ccdd6948a63eeb341b4beb60",
+      "timing": {
+        "user_cpu_s": 19.62,
+        "system_cpu_s": 9.54,
+        "wall_time": "0:35.55",
+        "max_rss_kib": 135548,
+        "exit_status": 0
+      },
+      "independent_cli_validation": "PASS"
+    },
+    "smoke-b": {
+      "profile": "smoke",
+      "run": "b",
+      "fixture_count": 43,
+      "family_count": 22,
+      "status_counts": {
+        "VALID": 42,
+        "EXPECTED_FAILURE": 1
+      },
+      "file_count": 101,
+      "total_bytes": 17433327,
+      "content_sha256": "cb28e68db9567f1a5189ff4723a6cea9118f0d4286a3b3037c43b660720f4329",
+      "manifest_sha256": "8845d997c00137d4bb0462bfc112826b02d68e51ccdd6948a63eeb341b4beb60",
+      "timing": {
+        "user_cpu_s": 13.26,
+        "system_cpu_s": 5.78,
+        "wall_time": "0:18.30",
+        "max_rss_kib": 134508,
+        "exit_status": 0
+      },
+      "independent_cli_validation": "PASS"
+    },
+    "full-a": {
+      "profile": "full",
+      "run": "a",
+      "fixture_count": 43,
+      "family_count": 22,
+      "status_counts": {
+        "VALID": 42,
+        "EXPECTED_FAILURE": 1
+      },
+      "file_count": 101,
+      "total_bytes": 32307677,
+      "content_sha256": "240a73d98cdbf07d27564de099135947039b20601ea13d0485f359da1edc4e88",
+      "manifest_sha256": "a6e09f1324d9f01e1619bb896a338e0a31fa6e07777684823359eb6b87a8a92a",
+      "timing": {
+        "user_cpu_s": 25.32,
+        "system_cpu_s": 10.62,
+        "wall_time": "0:27.04",
+        "max_rss_kib": 260772,
+        "exit_status": 0
+      },
+      "independent_cli_validation": "PASS"
+    },
+    "full-b": {
+      "profile": "full",
+      "run": "b",
+      "fixture_count": 43,
+      "family_count": 22,
+      "status_counts": {
+        "VALID": 42,
+        "EXPECTED_FAILURE": 1
+      },
+      "file_count": 101,
+      "total_bytes": 32307677,
+      "content_sha256": "240a73d98cdbf07d27564de099135947039b20601ea13d0485f359da1edc4e88",
+      "manifest_sha256": "a6e09f1324d9f01e1619bb896a338e0a31fa6e07777684823359eb6b87a8a92a",
+      "timing": {
+        "user_cpu_s": 25.64,
+        "system_cpu_s": 10.82,
+        "wall_time": "0:27.76",
+        "max_rss_kib": 260080,
+        "exit_status": 0
+      },
+      "independent_cli_validation": "PASS"
+    }
+  },
+  "reproducibility": {
+    "smoke": {
+      "run_a_content_sha256": "cb28e68db9567f1a5189ff4723a6cea9118f0d4286a3b3037c43b660720f4329",
+      "run_b_content_sha256": "cb28e68db9567f1a5189ff4723a6cea9118f0d4286a3b3037c43b660720f4329",
+      "compared_file_count": 101,
+      "all_files_sha256_identical": true,
+      "differences": []
+    },
+    "full": {
+      "run_a_content_sha256": "240a73d98cdbf07d27564de099135947039b20601ea13d0485f359da1edc4e88",
+      "run_b_content_sha256": "240a73d98cdbf07d27564de099135947039b20601ea13d0485f359da1edc4e88",
+      "compared_file_count": 101,
+      "all_files_sha256_identical": true,
+      "differences": []
+    }
+  },
+  "tests": {
+    "count": 73,
+    "status": "PASS",
+    "wall_time_s": 45.82
+  },
+  "ruff": {
+    "status": "PASS"
+  },
+  "notes": [
+    "Runtime and maximum RSS are /usr/bin/time -v measurements, not estimates.",
+    "Sizes include generated media, manifests and per-fixture JSON; media are not published.",
+    "The first reproducibility attempt FAILED only for F08 JSON diagnostics containing FFmpeg memory addresses; after sanitization all files matched."
+  ]
+}

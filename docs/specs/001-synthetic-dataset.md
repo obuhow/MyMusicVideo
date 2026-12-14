@@ -15,8 +15,10 @@ ground truth для будущих экспериментов (EXP-001...EXP-003
 - F01 — CFR видео при 24/25/30/29.97 fps (29.97 = 30000/1001).
 - F02 — VFR видео с явными PTS (time_base 1/1000).
 - F03 — H.264 с B-кадрами.
-- F04 — PCM + AAC (MP4), edit-list вариант (UNSUPPORTED при недоступности).
-- F05 — AVI с возможным отсутствием packet PTS.
+- F04 — PCM + AAC (MP4), edit-list вариант (UNSUPPORTED при недоказанной семантике);
+  запись fixture обязательна и при неудачной генерации.
+- F05 — AVI с возможным отсутствием packet PTS; packet PTS, decoded PTS и
+  best-effort/reconstructed timestamps записываются раздельно.
 - F06 — поток с ненулевым стартом (PTS offset).
 - F07 — proxy-отображения (lossless/lossy/VFR->CFR).
 - F08 — повреждённые файлы (truncated/invalid/partial).
@@ -28,6 +30,19 @@ ground truth для будущих экспериментов (EXP-001...EXP-003
 Каждая фикстура содержит expected_properties, observed_properties, ground_truth,
 validation_status (VALID/INVALID/UNSUPPORTED/EXPECTED_FAILURE).
 ffprobe используется только для наблюдаемых свойств, не как ground truth.
+
+Версия схемы 2 (`synthetic-v2`) разделяет `intended_frame_rate`,
+`intended_timestamp_time_base`, наблюдаемые codec/stream time_base, целочисленные
+PTS и рациональное presentation time. FPS не сохраняется в поле time_base.
+VALID требует независимой проверки всех обязательных свойств семейства: ID и
+числа кадров, PTS, VFR-интервалов, B-frame ordering, proxy mapping, аудио-
+трансформаций и музыкальных соответствий. Отсутствие доказательства даёт INVALID
+или UNSUPPORTED, а не VALID. Ground Truth при валидации не исправляется.
+
+A07 содержит query и два фактических повтора с точными sample ranges; проверка —
+прямое сравнение PCM на заданном overlap. A04 хранит target/analytic SNR отдельно
+от SNR, измеренного на сохранённом PCM с учётом квантования. P02 использует
+непрерывное кусочное tempo mapping с cumulative offsets.
 
 ## 4. Воспроизводимость
 
