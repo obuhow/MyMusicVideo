@@ -111,3 +111,57 @@ Skills > локальные предпочтения. Если требован�
 Разрешено: инфраструктура, документация, окружение, smoke-тесты, CI, протоколы.
 Запрещено: реализации алгоритмов синхронизации/анализа/монтажа и фиктивные
 модули будущих этапов. См. `docs/ROADMAP.md`.
+
+## 13. Resource Guard (Common)
+
+Используется принятая версия Common Resource Guard из SDD Obuhow Edition
+(`tools/resource-guard`, version см. `tools/resource-guard/VERSION` = 1.0.0).
+Не создавать независимую реализацию.
+
+### CI-first и безопасность ресурсов
+
+- Полные test suites, тяжёлые сборки, длительные эксперименты и нагрузочные
+  тесты выполнять в CI.
+- Локально запускать только быстрые, targeted checks и малые synthetic fixtures.
+- Для любой тяжёлой локальной операции использовать Resource Guard:
+
+```bash
+tools/resource-guard/resource-guard run --project MyMusicVideo --task <task-id> \
+  --category <build|test|witness|heavy> \
+  --config tools/resource-guard/config/mymusicvideo.json -- <command>
+```
+
+- Одна тяжёлая операция одновременно между всеми репозиториями текущего
+  пользователя (общий flock-lock).
+- Не обходить Resource Guard. Не повышать лимиты, не отключать swap, не
+  очищать кэши, не убивать несвязанные процессы.
+- При `BLOCKED_RESOURCE` или коде `80` не повторять в цикле; сообщать блокер.
+- Если cgroup controllers недоступны, считать окружение degraded и не заявлять
+  жёсткое принуждение.
+
+### Ограничения ресурсов
+
+- FFmpeg/FFprobe: не более двух потоков на применимых стадиях декодирования,
+  фильтрации и кодирования (`-threads 2`, PyAV `thread_count <= 2`).
+- Python multiprocessing: по умолчанию один worker.
+- `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`,
+  `NUMEXPR_NUM_THREADS=1`.
+- Не загружать целые видео в RAM; использовать потоковую обработку.
+- Использовать ограниченные batch sizes и очереди.
+- Не запускать одновременно анализ нескольких видео.
+- Контролировать временные файлы и свободное место.
+
+### GPU
+
+Текущий backend — CPU only; GPU inference не используется. Если в будущем
+появится GPU inference, отдельно оценивать риски GPU memory и ограничения
+защиты cgroups (контроллеры `memory`/`pids` не ограничивают VRAM; нужен
+отдельный учёт и degraded-mode).
+
+### Пороги (initial)
+
+- Min MemAvailable перед стартом: 5 GiB; critical: 3 GiB.
+- Swap admission: 80%; stop: 90%.
+- Min free disk: 15 GiB.
+- CPU quota: 400% при наличии controller.
+- Memory high/max/swap: 3 GiB / 4 GiB / 512 MiB.

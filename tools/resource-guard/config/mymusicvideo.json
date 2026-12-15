@@ -1,0 +1,8 @@
+{
+  "project": "mymusicvideo",
+  "lock_path": null,
+  "log_path": null,
+  "limits": {
+    "max_jobs": 1
+  }
+}

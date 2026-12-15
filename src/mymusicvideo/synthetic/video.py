@@ -181,6 +181,7 @@ def encode_cfr_video(
     stream.codec_context.flags |= av.codec.context.Flags.bitexact
     stream.codec_context.time_base = Fraction(1, 1) / fps
     stream.codec_context.max_b_frames = max_b_frames
+    stream.codec_context.thread_count = 2
     stream.time_base = Fraction(1, 1) / fps
     if codec in ("libx264", "libx265") and crf is not None:
         stream.options = {"crf": str(crf), "preset": "medium", "bf": str(max_b_frames)}
@@ -224,6 +225,7 @@ def encode_vfr_video(
     # input PTS in the codec default (1/24 for libx264), corrupting VFR time.
     stream.codec_context.time_base = time_base
     stream.codec_context.max_b_frames = 0
+    stream.codec_context.thread_count = 2
     stream.time_base = time_base
     if codec in ("libx264", "libx265") and crf is not None:
         stream.options = {"crf": str(crf), "preset": "medium", "bf": "0"}
@@ -271,6 +273,7 @@ def encode_lossless_video(
     stream.codec_context.flags |= av.codec.context.Flags.bitexact
     stream.codec_context.time_base = encode_tb
     stream.codec_context.max_b_frames = 0
+    stream.codec_context.thread_count = 2
     stream.time_base = encode_tb
     for i, arr in enumerate(frames):
         vf = av.VideoFrame.from_ndarray(arr.astype(np.uint8), format="rgb24")
@@ -287,6 +290,8 @@ def decode_video(path: Path) -> list[tuple[int | None, np.ndarray]]:
     _require_av()
     out: list[tuple[int | None, np.ndarray]] = []
     with av.open(str(path)) as container:
+        if container.streams.video:
+            container.streams.video[0].codec_context.thread_count = 2
         for frame in container.decode(video=0):
             arr = frame.to_ndarray(format="rgb24")
             out.append((frame.pts, arr))
@@ -299,6 +304,7 @@ def decode_video_timeline(path: Path) -> dict:
     frames: list[dict] = []
     with av.open(str(path)) as container:
         stream = container.streams.video[0]
+        stream.codec_context.thread_count = 2
         stream_tb = Fraction(stream.time_base)
         for frame in container.decode(stream):
             arr = frame.to_ndarray(format="rgb24")
@@ -333,7 +339,18 @@ def ffprobe_stream_info(path: Path, timeout: float = 60.0) -> dict:
     import json
 
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
+        [
+            "ffprobe",
+            "-threads",
+            "2",
+            "-v",
+            "error",
+            "-show_streams",
+            "-show_format",
+            "-of",
+            "json",
+            str(path),
+        ],
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -348,7 +365,17 @@ def ffprobe_packets(path: Path, timeout: float = 60.0) -> list[dict]:
     import json
 
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_packets", "-of", "json", str(path)],
+        [
+            "ffprobe",
+            "-threads",
+            "2",
+            "-v",
+            "error",
+            "-show_packets",
+            "-of",
+            "json",
+            str(path),
+        ],
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -364,7 +391,17 @@ def ffprobe_frames(path: Path, timeout: float = 60.0) -> list[dict]:
     import json
 
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_frames", "-of", "json", str(path)],
+        [
+            "ffprobe",
+            "-threads",
+            "2",
+            "-v",
+            "error",
+            "-show_frames",
+            "-of",
+            "json",
+            str(path),
+        ],
         capture_output=True,
         text=True,
         timeout=timeout,

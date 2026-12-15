@@ -1,0 +1,9 @@
+"""Exit codes used by Resource Guard."""
+
+OK = 0
+GUARD_ERROR = 1
+BLOCKED_RESOURCE = 2
+TIMEOUT = 3
+CGROUP_UNAVAILABLE = 4
+LOCK_BUSY = 80
+STOPPED_CRITICAL = 90

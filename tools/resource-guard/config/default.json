@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "policy_version": "RG-002-v1",
+  "required_controllers": ["memory", "pids"],
+  "optional_controllers": ["cpu", "io"],
+  "thresholds": {
+    "min_mem_available_bytes": 5368709120,
+    "critical_mem_available_bytes": 3221225472,
+    "swap_admission_percent": 80,
+    "swap_stop_percent": 90,
+    "min_disk_bytes": 16106127360,
+    "min_inode_percent_free": 5,
+    "memory_psi_some_wait_percent": 10,
+    "memory_psi_full_critical_percent": 5
+  },
+  "limits": {
+    "cpu_quota_percent": 400,
+    "memory_high_bytes": 3221225472,
+    "memory_max_bytes": 4294967296,
+    "memory_swap_max_bytes": 536870912,
+    "tasks_max": 1024,
+    "max_jobs": 2
+  },
+  "timeouts": {
+    "default": 300,
+    "build": 1800,
+    "test": 600,
+    "witness": 3600
+  },
+  "monitor_interval_seconds": 3,
+  "grace_period_seconds": 10,
+  "confirm_critical_samples": 2,
+  "confirm_critical_delay_seconds": 1
+}

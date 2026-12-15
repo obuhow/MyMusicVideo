@@ -42,7 +42,7 @@ def _sha_size(output: Path, p: Path) -> tuple[str, int]:
 
 def _run_ffmpeg(args: list[str], timeout: int = 60) -> subprocess.CompletedProcess:
     return subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args],
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-threads", "2", *args],
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -408,6 +408,8 @@ def gen_f05(output: Path, seed: int, profile: str) -> list[dict[str, Any]]:
         "-loglevel",
         "error",
         "-y",
+        "-threads",
+        "2",
         "-bitexact",
         "-f",
         "rawvideo",
