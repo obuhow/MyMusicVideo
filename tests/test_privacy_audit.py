@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -9,6 +10,23 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "privacy_audit.py"
 PYTHON = sys.executable
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("privacy_audit", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_audit(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [PYTHON, str(SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 def test_privacy_audit_clean_passes(tmp_path: Path) -> None:
@@ -113,3 +131,41 @@ def test_privacy_audit_allowlisted_values_pass(tmp_path: Path) -> None:
     assert result.returncode == 0
     data = json.loads(result.stdout)
     assert data["status"] == "PASS"
+
+
+def test_privacy_audit_missing_path_fails_closed(tmp_path: Path) -> None:
+    result = run_audit(str(tmp_path / "missing"), "--no-tracked")
+    assert result.returncode == 2
+    data = json.loads(result.stdout)
+    assert data["status"] == "ERROR"
+    assert "does not exist" in data["errors"][0]
+
+
+def test_privacy_audit_single_file_passes(tmp_path: Path) -> None:
+    artifact = tmp_path / "junit.xml"
+    artifact.write_text('<testsuite tests="1"/>\n', encoding="utf-8")
+    result = run_audit("--path", str(artifact), "--no-tracked")
+    assert result.returncode == 0
+    data = json.loads(result.stdout)
+    assert data["status"] == "PASS"
+    assert data["scanned_files"] == 1
+
+
+def test_privacy_audit_single_file_detects_violation(tmp_path: Path) -> None:
+    artifact = tmp_path / "junit.xml"
+    artifact.write_text("path " + "/home/" + "alice/secret\n", encoding="utf-8")
+    result = run_audit("--path", str(artifact), "--no-tracked")
+    assert result.returncode == 1
+    data = json.loads(result.stdout)
+    assert data["status"] == "FAIL"
+    assert data["violations"] == [
+        {"path": "junit.xml", "line": 1, "rule": "absolute_user_path"}
+    ]
+    assert "/home/" + "alice/secret" not in result.stdout
+
+
+def test_display_root_redacts_user_path() -> None:
+    module = load_module()
+    shown = module._display_root(Path("/home/" + "alice" + "/project"))
+    assert "alice" not in shown
+    assert shown == "<redacted>/project"

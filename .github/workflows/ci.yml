@@ -50,17 +50,8 @@ jobs:
       - name: Sanitize JUnit XML
         if: always()
         run: |
-          uv run python - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("reports/r1-t2/junit.xml")
-          if path.exists():
-              text = path.read_text()
-              text = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', text)
-              text = re.sub(r"/home/[^/\s\"']+", "<repo-root>", text)
-              path.write_text(text)
-          PY
+          uv run python scripts/sanitize_ci_artifact.py \
+            --path reports/r1-t2/junit.xml
 
       - name: Resource Guard tests (separate suite)
         timeout-minutes: 10
@@ -74,42 +65,20 @@ jobs:
             --junitxml=reports/resource-guard/junit.xml
 
       - name: Resource Guard environment diagnostics
+        # Publishes only controller names, availability flags and coarse status.
         if: always()
-        run: |
-          {
-            echo "### Resource Guard environment"
-            echo ""
-            echo "- uid: $(id -u)"
-            echo "- XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR:-unset}"
-            echo "- DBUS_SESSION_BUS_ADDRESS: ${DBUS_SESSION_BUS_ADDRESS:-unset}"
-            echo "- systemd-run: $(command -v systemd-run || echo missing)"
-            echo "- /run/user entries: $(ls /run/user 2>/dev/null | tr '\n' ' ' || echo none)"
-            echo "- user manager: $(timeout 10 systemctl --user is-system-running 2>&1 | head -2 || true)"
-            uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import os
-          from pathlib import Path
-
-          mounts = [line.split() for line in Path("/proc/mounts").read_text().splitlines()]
-          root = next((fields[1] for fields in mounts if fields[2] == "cgroup2"), None)
-          if root is None:
-              print("- cgroup2 controllers: unavailable")
-          else:
-              print("- root controllers:", " ".join(Path(root, "cgroup.controllers").read_text().split()))
-              user_slice = Path(root, "user.slice", f"user-{os.getuid()}.slice", "cgroup.controllers")
-              print(
-                  "- user slice controllers:",
-                  " ".join(user_slice.read_text().split()) if user_slice.exists() else "unavailable",
-              )
-          PY
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: uv run python scripts/ci_diagnostics.py >> "$GITHUB_STEP_SUMMARY"
 
       - name: Resource Guard test summary
         if: always()
         run: |
           uv run python - <<'PY' > reports/resource-guard/annotations.txt
+          import sys
           from pathlib import Path
-          import re
           import xml.etree.ElementTree as ET
+
+          sys.path.insert(0, "scripts")
+          from sanitize_ci_artifact import sanitize_text
 
           path = Path("reports/resource-guard/junit.xml")
           if path.exists():
@@ -121,18 +90,19 @@ jobs:
                   if failure is None:
                       continue
                   message = (failure.get("message") or "failed").splitlines()[0][:300]
-                  message = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', message)
-                  message = re.sub(r"/home/[^/\s\"']+", "<repo-root>", message)
-                  message = re.sub(r"/run/user/\d+", "<runtime-dir>", message)
+                  message = sanitize_text(message)
                   message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
                   print(f"::error title=Resource Guard {case.get('name')}::{message}")
           PY
           cat reports/resource-guard/annotations.txt
           cat reports/resource-guard/annotations.txt >> "$GITHUB_STEP_SUMMARY"
           uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import sys
           from pathlib import Path
-          import re
           import xml.etree.ElementTree as ET
+
+          sys.path.insert(0, "scripts")
+          from sanitize_ci_artifact import sanitize_text
 
           path = Path("reports/resource-guard/junit.xml")
           print("### Resource Guard tests")
@@ -151,30 +121,27 @@ jobs:
                       failure = case.find("error")
                   if failure is not None:
                       message = (failure.get("message") or "failed").splitlines()[0][:400]
-                      message = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', message)
-                      message = re.sub(r"/home/[^/\s\"']+", "<repo-root>", message)
-                      message = re.sub(r"/run/user/\d+", "<runtime-dir>", message)
+                      message = sanitize_text(message)
                       print(f"- FAIL `{case.get('name')}`: {message}")
           PY
 
       - name: Sanitize Resource Guard JUnit XML
         if: always()
         run: |
-          uv run python - <<'PY'
-          from pathlib import Path
-          import re
+          uv run python scripts/sanitize_ci_artifact.py \
+            --path reports/resource-guard/junit.xml
 
-          path = Path("reports/resource-guard/junit.xml")
-          if path.exists():
-              text = path.read_text()
-              text = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', text)
-              text = re.sub(r"/home/[^/\s\"']+", "<repo-root>", text)
-              text = re.sub(r"/run/user/\d+", "<runtime-dir>", text)
-              path.write_text(text)
-          PY
+      - name: Privacy audit of Resource Guard artifacts
+        id: privacy-audit-resource-guard
+        # Audit the exact file that is uploaded; a missing file fails closed.
+        if: always()
+        timeout-minutes: 5
+        run: |
+          uv run python scripts/privacy_audit.py \
+            --path reports/resource-guard/junit.xml --no-tracked
 
       - name: Upload Resource Guard JUnit XML
-        if: always()
+        if: always() && !cancelled() && steps.privacy-audit-resource-guard.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: resource-guard-junit
@@ -188,11 +155,20 @@ jobs:
       - name: Validate smoke synthetic dataset
         run: uv run python -m mymusicvideo.synthetic validate --input reports/r1-t4/dataset
 
-      - name: Privacy audit
+      - name: Privacy audit (tracked files)
         run: uv run python scripts/privacy_audit.py --tracked
 
-      - name: Upload JUnit XML
+      - name: Privacy audit of JUnit results
+        id: privacy-audit-junit
+        # Audit the exact file that is uploaded; a missing file fails closed.
         if: always()
+        timeout-minutes: 5
+        run: |
+          uv run python scripts/privacy_audit.py \
+            --path reports/r1-t2/junit.xml --no-tracked
+
+      - name: Upload JUnit XML
+        if: always() && !cancelled() && steps.privacy-audit-junit.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: junit-results

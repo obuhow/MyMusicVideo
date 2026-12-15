@@ -1,12 +1,12 @@
 """Audit published files for privacy violations (docs/protocols/privacy.md).
 
 Usage:
-    uv run python scripts/privacy_audit.py [--path <dir>] [--tracked]
+    uv run python scripts/privacy_audit.py [--path <file-or-dir>] [--tracked]
 
 Exit codes:
     0 - no violations found
     1 - violations found
-    2 - usage/configuration error
+    2 - usage/configuration error (including a missing audit path)
 
 Machine-readable JSON is printed to stdout. Matched secret text is never printed.
 """
@@ -65,6 +65,19 @@ SAFE_EXCEPTIONS: set[tuple[str, str, str]] = {
 }
 
 
+def _redact_user_paths(text: str) -> str:
+    """Remove user-identifying absolute path prefixes from published output."""
+    return re.sub(r"/(?:home|Users)/[^/\s\"']+", "<redacted>", text)
+
+
+def _display_root(root: Path) -> str:
+    """Describe the audited root without publishing a runner/user path."""
+    try:
+        return str(root.relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return _redact_user_paths(str(root))
+
+
 def _is_excluded(path: Path, root: Path) -> bool:
     try:
         rel = path.relative_to(root)
@@ -109,6 +122,8 @@ def _run_git(repo: Path, args: list[str]) -> tuple[int, str, str]:
 
 def collect_files(root: Path, tracked: bool) -> list[Path]:
     root = root.resolve()
+    if root.is_file():
+        return [root]
     if tracked:
         tracked_files = _git_tracked_files(root)
         if tracked_files is not None:
@@ -129,7 +144,12 @@ def audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
         text = path.read_text(encoding="utf-8", errors="replace")
     except (OSError, UnicodeError):
         return violations
-    rel = str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
+    if path == root:
+        rel = path.name
+    elif path.is_relative_to(root):
+        rel = str(path.relative_to(root))
+    else:
+        rel = _redact_user_paths(str(path))
     for line_no, line in enumerate(text.splitlines(), start=1):
         for rule_name, pattern in RULES:
             match = pattern.search(line)
@@ -165,13 +185,16 @@ def audit_file(path: Path, root: Path) -> list[dict[str, Any]]:
 
 def audit(root: Path, tracked: bool = True) -> dict[str, Any]:
     root = root.resolve()
+    if not root.exists():
+        # Fail closed: a missing publication target cannot be certified as safe.
+        raise FileNotFoundError("audit path does not exist")
     files = collect_files(root, tracked=tracked)
     all_violations: list[dict[str, Any]] = []
     for f in files:
         all_violations.extend(audit_file(f, root))
     return {
         "status": "PASS" if not all_violations else "FAIL",
-        "root": str(root),
+        "root": _display_root(root),
         "tracked": tracked,
         "scanned_files": len(files),
         "violations": all_violations,
@@ -199,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         result = audit(root, tracked=args.tracked)
     except Exception as exc:  # noqa: BLE001
-        print(json.dumps({"status": "ERROR", "errors": [str(exc)]}, indent=2))
+        print(json.dumps({"status": "ERROR", "errors": [_redact_user_paths(str(exc))]}, indent=2))
         return 2
 
     text = json.dumps(result, indent=2)

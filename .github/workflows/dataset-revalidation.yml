@@ -184,15 +184,19 @@ jobs:
           PY
 
       - name: Privacy audit of uploaded artifacts
+        id: privacy-audit
+        # Always run so a generation failure can still publish safe diagnostics.
+        # A missing report directory is an audit error (fail closed).
         if: always()
+        timeout-minutes: 5
         run: |
-          if [ -d reports/r1-dataset-revalidation ]; then
-            uv run python scripts/privacy_audit.py \
-              --path reports/r1-dataset-revalidation --no-tracked
-          fi
+          uv run python scripts/privacy_audit.py \
+            --path reports/r1-dataset-revalidation --no-tracked
 
       - name: Upload revalidation artifacts
-        if: always()
+        # Publish only when the audit of the exact upload path succeeded.
+        # Generation failure keeps the job failed but still allows safe diagnostics.
+        if: always() && !cancelled() && steps.privacy-audit.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: dataset-revalidation
