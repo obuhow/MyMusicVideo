@@ -778,24 +778,24 @@ JUnit XML не коммитится, медиа не коммитятся, ди�
   "seed": 42,
   "decoder_path": "ffmpeg-cli-4.4.2 | pyav-17.1.0-ffmpeg8",
   "environment": {"report": "environment.json"},
-  "summary": {"pass": 0, "fail": 0, "unsupported": 0, "not_run": 0},
+  "summary": {"pass": "<int>", "fail": "<int>", "unsupported": "<int>", "not_run": "<int>"},
   "fixtures": [
     {
       "fixture_id": "F01_24",
       "media_sha256": "<sha256>",
       "gt_status": "VALID | UNSUPPORTED | EXPECTED_FAILURE | INVALID",
       "contract": "T | A | B | C | M | X | S",
-      "frames": {"count": 24, "id_mismatches": 0, "crc_failures": 0},
+      "frames": {"count": "<int>", "id_mismatches": "<int>", "crc_failures": "<int>"},
       "timeline": {
-        "stream_time_base": "1/1000",
-        "max_quantization_us": 333.333,
-        "max_conversion_us": 0,
-        "gt_bound_us": 501,
-        "max_gt_error_us": 333.333,
-        "order_regressions": 0
+        "stream_time_base": "<num/den>",
+        "max_quantization_us": "<number>",
+        "max_conversion_us": "<number>",
+        "gt_bound_us": "<number>",
+        "max_gt_error_us": "<number>",
+        "order_regressions": "<int>"
       },
-      "error_classes": {"E1": 24, "E2": 0, "E3": 0, "E4": 0, "E5": null, "E6": 0, "UNEXPLAINED": 0},
-      "metrics": {"M_base_us": 0},
+      "error_classes": {"E1": "<int>", "E2": "<int>", "E3": "<int>", "E4": "<int>", "E5": "<int|null>", "E6": "<int>", "UNEXPLAINED": "<int>"},
+      "metrics": {"M_base_us": "<number|null>"},
       "status": "PASS | FAIL | UNSUPPORTED | NOT RUN",
       "failure_conditions": []
     }
@@ -814,7 +814,8 @@ JUnit XML не коммитится, медиа не коммитятся, ди�
 
 Требования к схеме: стабильный порядок ключей, только относительные пути, никаких
 hostname/username/PID, `null` вместо выдуманных измерений, каждая метрика имеет
-пороговое поле и статус.
+пороговое поле и статус. Значения в примере выше — заполнители типов, а не
+результаты эксперимента.
 
 ## 14. Агрегированные результаты
 
