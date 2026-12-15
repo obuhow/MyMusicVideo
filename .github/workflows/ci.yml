@@ -92,6 +92,29 @@ jobs:
       - name: Resource Guard test summary
         if: always()
         run: |
+          uv run python - <<'PY' > reports/resource-guard/annotations.txt
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          path = Path("reports/resource-guard/junit.xml")
+          if path.exists():
+              suite = ET.parse(path).getroot()
+              for case in suite.iter("testcase"):
+                  failure = case.find("failure")
+                  if failure is None:
+                      failure = case.find("error")
+                  if failure is None:
+                      continue
+                  message = (failure.get("message") or "failed").splitlines()[0][:300]
+                  message = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', message)
+                  message = re.sub(r"/home/[^/\s\"']+", "<repo-root>", message)
+                  message = re.sub(r"/run/user/\d+", "<runtime-dir>", message)
+                  message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  print(f"::error title=Resource Guard {case.get('name')}::{message}")
+          PY
+          cat reports/resource-guard/annotations.txt
+          cat reports/resource-guard/annotations.txt >> "$GITHUB_STEP_SUMMARY"
           uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           from pathlib import Path
           import re
