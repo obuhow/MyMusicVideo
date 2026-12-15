@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "privacy_audit.py"
 PYTHON = sys.executable
 
@@ -169,3 +171,21 @@ def test_display_root_redacts_user_path() -> None:
     shown = module._display_root(Path("/home/" + "alice" + "/project"))
     assert "alice" not in shown
     assert shown == "<redacted>/project"
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "scripts/ci_diagnostics.py",
+        "scripts/sanitize_ci_artifact.py",
+        "tests/test_ci_diagnostics.py",
+        "tests/test_ci_workflows.py",
+    ],
+)
+def test_new_ci_files_are_privacy_clean(relative: str) -> None:
+    """CI helper sources must not embed prohibited values themselves."""
+    target = Path(__file__).resolve().parents[1] / relative
+    result = run_audit("--path", str(target), "--no-tracked")
+    data = json.loads(result.stdout)
+    assert result.returncode == 0, data["violations"]
+    assert data["status"] == "PASS"
