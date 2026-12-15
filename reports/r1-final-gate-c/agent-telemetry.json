@@ -1,0 +1,37 @@
+{
+  "task_id": "R1-FINAL-GATE-C",
+  "task_type": "qa",
+  "model": "SubQ Savant 1.4",
+  "model_id": "subq-savant-1.4",
+  "provider": "subq",
+  "base_sha": "8f125e3812fd319ad2762af6e96e45f14ffaed0a",
+  "candidate_sha": "04f03f5410749bea85361dbbc1d4af8f74b3ef17",
+  "rejected_candidate_sha": null,
+  "final_sha_recorded_in": "chat report / CI artifact (not embedded in tracked files)",
+  "start_time": null,
+  "end_time": null,
+  "duration_seconds": null,
+  "input_tokens": null,
+  "output_tokens": null,
+  "cache_tokens": null,
+  "request_count": null,
+  "http_429_count": null,
+  "throttling_seconds": null,
+  "compaction_count": null,
+  "tests_before": 85,
+  "tests_after": 123,
+  "red_green_evidence": "New tests/test_dataset_revalidation.py: first run 3 failed / 27 passed (RED); after fixes 30 passed, then 38 passed (GREEN). Full local project suite 123 passed; Resource Guard suite 21 passed separately. Exact-SHA CI 49546255994 PASS; dataset revalidation 49546256275 PASS.",
+  "acceptance_status": "PASS (exact-SHA CI and dataset revalidation verified)",
+  "first_pass_acceptance": false,
+  "escaped_defects": 3,
+  "rework_count": 3,
+  "blockers": [
+    "Local Gate C generation was blocked by Common Resource Guard (MemAvailable below 5 GiB); the gate was completed on bounded GitHub-hosted CI instead."
+  ],
+  "deviations": [
+    "tools/resource-guard/tests/test_runner.py: two host-dependent tests now mock controller availability; resource_guard runtime code is unchanged (version 1.0.0).",
+    "Historical byte compatibility is 44/56 for smoke and full with 12 media mismatches under identical declared tool versions; causation is not claimed.",
+    "Historical calibration compatibility is false for smoke and full because exact observed counts/MAE differ; accepted thresholds were not changed.",
+    "Task start/end times and token metrics were not available to the agent and are left null rather than estimated."
+  ]
+}
