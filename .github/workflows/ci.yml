@@ -73,6 +73,53 @@ jobs:
           PYTHONPATH=tools/resource-guard uv run pytest -v tools/resource-guard/tests \
             --junitxml=reports/resource-guard/junit.xml
 
+      - name: Resource Guard environment diagnostics
+        if: always()
+        run: |
+          {
+            echo "### Resource Guard environment"
+            echo ""
+            echo "- uid: $(id -u)"
+            echo "- XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR:-unset}"
+            echo "- DBUS_SESSION_BUS_ADDRESS: ${DBUS_SESSION_BUS_ADDRESS:-unset}"
+            echo "- systemd-run: $(command -v systemd-run || echo missing)"
+            echo "- /run/user entries: $(ls /run/user 2>/dev/null | tr '\n' ' ' || echo none)"
+            echo "- user slice controllers: $(cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/cgroup.controllers 2>/dev/null || echo unavailable)"
+            echo "- root controllers: $(cat /sys/fs/cgroup/cgroup.controllers 2>/dev/null || echo unavailable)"
+            echo "- user manager: $(timeout 10 systemctl --user is-system-running 2>&1 | head -2 || true)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Resource Guard test summary
+        if: always()
+        run: |
+          uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          path = Path("reports/resource-guard/junit.xml")
+          print("### Resource Guard tests")
+          print()
+          if not path.exists():
+              print("JUnit XML not found.")
+          else:
+              suite = ET.parse(path).getroot()
+              print(
+                  f"- tests: {suite.get('tests')}, failures: {suite.get('failures')}, "
+                  f"errors: {suite.get('errors')}, time: {suite.get('time')}s"
+              )
+              for case in suite.iter("testcase"):
+                  failure = case.find("failure")
+                  if failure is None:
+                      failure = case.find("error")
+                  if failure is not None:
+                      message = (failure.get("message") or "failed").splitlines()[0][:400]
+                      message = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', message)
+                      message = re.sub(r"/home/[^/\s\"']+", "<repo-root>", message)
+                      message = re.sub(r"/run/user/\d+", "<runtime-dir>", message)
+                      print(f"- FAIL `{case.get('name')}`: {message}")
+          PY
+
       - name: Sanitize Resource Guard JUnit XML
         if: always()
         run: |
