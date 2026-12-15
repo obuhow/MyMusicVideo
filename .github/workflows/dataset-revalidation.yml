@@ -1,0 +1,100 @@
+name: Dataset revalidation (Gate C)
+
+# Dedicated, bounded dataset revalidation for R1-FINAL-GATE-C.
+#
+# Trigger policy: workflow_dispatch plus a scoped trigger for this feature
+# branch only. Full dataset regeneration is deliberately NOT part of ordinary
+# push CI (see .github/workflows/ci.yml).
+#
+# Resource environment (GitHub-hosted runner):
+#   - Standard GitHub-hosted VM; cgroup resource limits are NOT claimed here.
+#   - Common Resource Guard is local-host admission control (flock + cgroup)
+#     and its internals are not modified by this workflow.
+#   - Applicable Resource Guard controls for local runs: 5 GiB MemAvailable,
+#     15 GiB free disk, 4 GiB memory max, 512 MiB swap max, 400% CPU quota,
+#     one heavy operation at a time.
+#   - Controls applied in this workflow: sequential execution, FFmpeg/PyAV
+#     threads <= 2, BLAS/OMP/MKL/NUMEXPR threads = 1, explicit job/step and
+#     per-subprocess timeouts, a measured peak-RSS gate and a disk preflight.
+#
+# The ubuntu-22.04 image matches the FFmpeg generation of the historical
+# evidence (deprecation began 2026-09-17, retirement 2027-04-17).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/r1-dataset-revalidation-ci
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  NUMEXPR_NUM_THREADS: "1"
+  FFMPEG_THREADS: "2"
+
+jobs:
+  revalidate:
+    name: Revalidate synthetic-v2 (smoke/full x A/B)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.28"
+          python-version: "3.10"
+          enable-cache: true
+
+      - name: Install dependencies from lockfile
+        run: uv sync --locked --group dev --group research
+
+      - name: Record CI resource environment
+        run: |
+          echo "CPU count: $(nproc)"
+          echo "RAM total: $(awk '/MemTotal/ {print $2 * 1024 " bytes"}' /proc/meminfo)"
+          echo "Disk free (workspace): $(df -B1 --output=avail . | tail -1) bytes"
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+          uv run python -c "import av, numpy; print('av', av.__version__, 'numpy', numpy.__version__)"
+
+      - name: Revalidate dataset (smoke A/B, full A/B)
+        timeout-minutes: 25
+        run: |
+          uv run python scripts/dataset_revalidation.py \
+            --work-dir "$RUNNER_TEMP/dataset-revalidation" \
+            --report-dir reports/r1-dataset-revalidation \
+            --command-timeout 600
+
+      - name: Privacy audit of uploaded artifacts
+        if: always()
+        run: |
+          if [ -d reports/r1-dataset-revalidation ]; then
+            uv run python scripts/privacy_audit.py \
+              --path reports/r1-dataset-revalidation --no-tracked
+          fi
+
+      - name: Upload revalidation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dataset-revalidation
+          path: reports/r1-dataset-revalidation
+          if-no-files-found: warn
+          retention-days: 30

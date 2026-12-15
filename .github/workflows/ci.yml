@@ -62,6 +62,42 @@ jobs:
               path.write_text(text)
           PY
 
+      - name: Resource Guard tests (separate suite)
+        timeout-minutes: 10
+        run: |
+          mkdir -p reports/resource-guard
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+          if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+            export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          fi
+          PYTHONPATH=tools/resource-guard uv run pytest -v tools/resource-guard/tests \
+            --junitxml=reports/resource-guard/junit.xml
+
+      - name: Sanitize Resource Guard JUnit XML
+        if: always()
+        run: |
+          uv run python - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("reports/resource-guard/junit.xml")
+          if path.exists():
+              text = path.read_text()
+              text = re.sub(r'hostname="[^"]*"', 'hostname="redacted"', text)
+              text = re.sub(r"/home/[^/\s\"']+", "<repo-root>", text)
+              text = re.sub(r"/run/user/\d+", "<runtime-dir>", text)
+              path.write_text(text)
+          PY
+
+      - name: Upload Resource Guard JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-guard-junit
+          path: reports/resource-guard/junit.xml
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Generate smoke synthetic dataset
         run: uv run python -m mymusicvideo.synthetic generate --family all --profile smoke --seed 42 --output reports/r1-t4/dataset
 

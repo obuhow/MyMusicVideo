@@ -43,3 +43,23 @@ success/partial/failure. Здоровый файл не получает EXPECTE
 Packet PTS, decoded PTS и reconstructed/best-effort timestamps F05 не смешиваются;
 их counts находятся только в observed_properties. Адреса памяти и пути в
 диагностике санитизируются, чтобы JSON также был воспроизводимым.
+
+## CI-повторная проверка (Gate C)
+
+Полная повторная генерация и валидация выполняются отдельным workflow
+`.github/workflows/dataset-revalidation.yml` (workflow_dispatch и scoped
+feature-branch trigger), а не в обычном push CI. Скрипт:
+`scripts/dataset_revalidation.py`.
+
+- Профили smoke и full, по два прогона (A/B) в отдельных чистых каталогах,
+  seed 42, последовательно.
+- Приёмка каждого прогона: 43 fixtures, 22/22 семейства, 42 VALID,
+  1 EXPECTED_FAILURE, 0 INVALID.
+- Сравнение SHA256-карт внутри профиля; smoke сравнивается с историческим
+  `datasets/manifests/synthetic-v2.json`, full — только с историческим
+  full-доказательством `reports/r1-t4/fixture-results.json`.
+- Различаются semantic validation, current reproducibility, historical byte
+  compatibility, historical calibration compatibility и environment differences.
+- F02/F03/F05/F07 перепроверяются; lossy MAE отчитывается против порога
+  валидатора 40.0 и порога EXP-001 2.0 (порог не меняется).
+- Артефакты санитизируются и загружаются как CI artifact; медиа не загружаются.

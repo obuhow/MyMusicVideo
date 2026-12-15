@@ -41,6 +41,9 @@ datasets/synthetic/**/media/
 *.bin
 *.yuv
 
+# CI-generated revalidation artifacts (R1-FINAL-GATE-C)
+reports/r1-dataset-revalidation/
+
 # Model weights and exported models
 **/model_weights/
 **/models/
