@@ -4,6 +4,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from resource_guard.config import load_config
 from resource_guard.runner import run_guarded
@@ -75,14 +76,24 @@ class TestRunner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             cfg = write_config(d, {"required_controllers": ["memory", "pids", "cpu"]})
             config = load_config(cfg)
-            rc = run_guarded(config, "test", "t4", "default", ["true"], timeout=30, output_path="/")
+            # The cpu controller is optional by default and may be delegated on
+            # some hosts; force the missing-controller branch deterministically.
+            with patch(
+                "resource_guard.runner.controller_available",
+                side_effect=lambda name: name != "cpu",
+            ):
+                rc = run_guarded(config, "test", "t4", "default", ["true"], timeout=30, output_path="/")
             self.assertEqual(rc, 4)
 
     def test_lock_release_after_failure(self):
         with tempfile.TemporaryDirectory() as d:
             cfg = write_config(d, {"required_controllers": ["memory", "pids", "cpu"]})
             config = load_config(cfg)
-            rc1 = run_guarded(config, "test", "t5", "default", ["true"], timeout=30, output_path="/")
+            with patch(
+                "resource_guard.runner.controller_available",
+                side_effect=lambda name: name != "cpu",
+            ):
+                rc1 = run_guarded(config, "test", "t5", "default", ["true"], timeout=30, output_path="/")
             self.assertEqual(rc1, 4)
             # now valid config
             cfg2 = write_config(d)
