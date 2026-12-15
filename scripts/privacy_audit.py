@@ -57,6 +57,8 @@ SAFE_EXCEPTIONS: set[tuple[str, str, str]] = {
     ("tests/test_check_baseline.py", "email_address", "test@example.com"),
     ("tests/test_privacy_audit.py", "email_address", "foo@example.com"),
     ("tests/test_privacy_audit.py", "mac_address", "aa:bb:cc:dd:ee:ff"),
+    ("tests/test_dataset_revalidation.py", "absolute_user_path", "/home/alice/"),
+    ("tests/test_dataset_revalidation.py", "absolute_user_path", "/Users/bob/"),
     ("reports/r1-t4.1/acceptance-report.md", "cgroup_path", "/sys/fs/cgroup"),
     ("reports/r1-t4.1/agent-telemetry.json", "cgroup_path", "/sys/fs/cgroup"),
     ("tools/resource-guard/resource_guard/cgroup.py", "cgroup_path", "/sys/fs/cgroup"),

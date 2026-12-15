@@ -84,9 +84,23 @@ jobs:
             echo "- DBUS_SESSION_BUS_ADDRESS: ${DBUS_SESSION_BUS_ADDRESS:-unset}"
             echo "- systemd-run: $(command -v systemd-run || echo missing)"
             echo "- /run/user entries: $(ls /run/user 2>/dev/null | tr '\n' ' ' || echo none)"
-            echo "- user slice controllers: $(cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/cgroup.controllers 2>/dev/null || echo unavailable)"
-            echo "- root controllers: $(cat /sys/fs/cgroup/cgroup.controllers 2>/dev/null || echo unavailable)"
             echo "- user manager: $(timeout 10 systemctl --user is-system-running 2>&1 | head -2 || true)"
+            uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os
+          from pathlib import Path
+
+          mounts = [line.split() for line in Path("/proc/mounts").read_text().splitlines()]
+          root = next((fields[1] for fields in mounts if fields[2] == "cgroup2"), None)
+          if root is None:
+              print("- cgroup2 controllers: unavailable")
+          else:
+              print("- root controllers:", " ".join(Path(root, "cgroup.controllers").read_text().split()))
+              user_slice = Path(root, "user.slice", f"user-{os.getuid()}.slice", "cgroup.controllers")
+              print(
+                  "- user slice controllers:",
+                  " ".join(user_slice.read_text().split()) if user_slice.exists() else "unavailable",
+              )
+          PY
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Resource Guard test summary

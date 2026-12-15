@@ -105,24 +105,27 @@ jobs:
               "Gate C verdict",
               "gating=" + ("PASS" if passed else "FAIL"),
           )
-          for label, run in data["runs"].items():
-              semantic = run["semantic"]
-              emit(
-                  "notice" if semantic["passed"] else "error",
-                  f"Gate C run {label}",
-                  f"fixtures={semantic['fixture_count']} families={semantic['family_count']} "
-                  f"statuses={semantic['status_counts']} "
-                  f"peak_rss_mib={run.get('peak_rss_mib')}",
-              )
-          for profile, entry in data["reproducibility"].items():
-              emit(
-                  "notice" if entry["identical"] else "error",
-                  f"Gate C reproducibility {profile}",
-                  f"identical={entry['identical']} files_a={entry['files_run_a']} "
-                  f"files_b={entry['files_run_b']} "
-                  f"a={entry['content_sha256_run_a']} b={entry['content_sha256_run_b']} "
-                  f"differences={len(entry['differences'])}",
-              )
+          emit(
+              "notice",
+              "Gate C runs",
+              "; ".join(
+                  f"{label}: fixtures={run['semantic']['fixture_count']} "
+                  f"families={run['semantic']['family_count']} "
+                  f"statuses={run['semantic']['status_counts']} "
+                  f"peak_rss_mib={run.get('peak_rss_mib')}"
+                  for label, run in data["runs"].items()
+              ),
+          )
+          emit(
+              "notice",
+              "Gate C reproducibility",
+              "; ".join(
+                  f"{profile}: identical={entry['identical']} files={entry['files_run_a']}/"
+                  f"{entry['files_run_b']} a={entry['content_sha256_run_a']} "
+                  f"b={entry['content_sha256_run_b']} differences={len(entry['differences'])}"
+                  for profile, entry in data["reproducibility"].items()
+              ),
+          )
           historical = data["historical_comparisons"]
           for key, label in (
               ("smoke_vs_historical_manifest", "smoke-vs-manifest"),
@@ -130,37 +133,44 @@ jobs:
           ):
               entry = historical[key]
               comparison = entry["comparison"]
+              mismatched = ", ".join(
+                  item["relative_path"] for item in comparison["mismatched"][:6]
+              )
               emit(
                   "notice",
                   f"Gate C historical bytes {label}",
                   f"byte_compatible={comparison['byte_compatible']} "
                   f"matched={comparison['matched_entries']}/{comparison['reference_entries']} "
-                  f"mismatched={comparison['mismatched_count']} "
+                  f"mismatched={comparison['mismatched_count']} [{mismatched}] "
                   f"classification={entry['classification']} "
-                  f"historical_tools={entry.get('historical_tool_versions')} "
-                  f"current_tools={entry.get('current_tool_versions')}",
+                  f"tools_equal={entry.get('tool_versions_equal')}",
               )
-          for label, entry in data["mae"]["runs"].items():
-              emit(
-                  "notice" if entry["validator_pass"] else "error",
-                  f"Gate C lossy MAE {label}",
-                  f"max={entry['max']} mean={entry['mean']} "
-                  f"validator_40={entry['validator_pass']} exp001_2={entry['exp001_pass']} "
-                  f"margin_exp001={entry['margin_to_exp001']}",
-              )
-          for name, entry in data["focus"]["checks"].items():
-              emit(
-                  "notice" if entry["passed"] else "error",
-                  f"Gate C evidence {name}",
-                  f"passed={entry['passed']} details={json.dumps(entry['details'], sort_keys=True)[:800]}",
-              )
-          for profile, entry in data["focus"]["comparisons"].items():
-              emit(
-                  "notice",
-                  f"Gate C history {profile}",
-                  f"semantic={entry['historical_semantic_compatibility']} "
-                  f"calibration={entry['historical_calibration_compatibility']}",
-              )
+          emit(
+              "notice",
+              "Gate C lossy MAE",
+              "; ".join(
+                  f"{label}: max={entry['max']} mean={entry['mean']} "
+                  f"validator_40={entry['validator_pass']} exp001_2={entry['exp001_pass']}"
+                  for label, entry in data["mae"]["runs"].items()
+              ),
+          )
+          emit(
+              "notice",
+              "Gate C evidence F02 F03 F05 F07",
+              "; ".join(
+                  f"{name}: passed={entry['passed']}"
+                  for name, entry in data["focus"]["checks"].items()
+              ),
+          )
+          emit(
+              "notice",
+              "Gate C focus history",
+              "; ".join(
+                  f"{profile}: semantic={entry['historical_semantic_compatibility']} "
+                  f"calibration={entry['historical_calibration_compatibility']}"
+                  for profile, entry in data["focus"]["comparisons"].items()
+              ),
+          )
           environment = data["environment"]
           emit(
               "notice",
