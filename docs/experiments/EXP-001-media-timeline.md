@@ -160,7 +160,7 @@ RQ считается отвеченным только после выполн�
 | `F04_aac` | H4 | S | priming, residual | условно исключён до L01/L02 |
 | `F04_editlist` | H4 | S | container interval, origin | условно исключён до L01/L02 |
 | `F05_missing_ts` | H6 | M | classifications, M_missing | включён с оговоркой L03 |
-| `F06_nonzero_start` | H1, H3 | T | M_conv, M_gt, M_origin, M_base | включён |
+| `F06_nonzero_start` | H1, H3 | T | M_conv, M_gt, E6, M_base | включён |
 | `F07_source` | H5 | T | M_conv, M_gt, M_order | включён |
 | `F07_proxy_lossless` | H5 | A | M_frames, M_pts, M_hash | включён; см. §15.3 |
 | `F07_proxy_lossy` | H5 | B | M_frames, M_pts, M_mae | включён |
@@ -171,7 +171,7 @@ RQ считается отвеченным только после выполн�
 | `F08_partial` | H6 | X | corruption class | включён |
 
 F01–F08 не исключены. Исключение F04-подмножеств условное и снимается только
-доказательствами (§15.1–§15.2).
+доказательствами (§15.1).
 
 ### 4.4. Ограничения набора
 
@@ -509,6 +509,7 @@ c_i − E_i = (c_i − o_i) + (o_i − E_i)
 | M_frames | `|N_observed − N_expected|` для A/B/source | шт. | 0 |
 | M_pts | `max |rescale(pts_src) − pts_dst|` после приведения к общему TB | единицы TB / µs | 0 при равенстве TB; иначе `ceil(0.5*tb_dst_us)` |
 | M_hash | число несовпавших контрольных кадров (только режим A) | шт. | 0 |
+| M_duration | `max |duration_proxy − duration_source|` | µs | 0 при равном TB; иначе `≤ tb_dst_us` |
 | M_mae | `max_f mean_{x,y,c}|proxy − source|` | 8-bit levels | ≤ 2.0 |
 | M_map | доля output-кадров с валидной записью | доля | 1.0 |
 | M_ts | `max_k |t_out_observed(k) − k/30|` | µs | ≤ 500 |
@@ -617,7 +618,7 @@ c_i − E_i = (c_i − o_i) + (o_i − E_i)
 | `F08_invalid` | `REJECTED_INVALID`, явная ошибка, 0 принятых кадров, без сфабрикованных меток |
 | `F08_truncated` | `PARTIAL`, никогда не clean; 6 наблюдаемых кадров R1-T4 — наблюдение, не требование |
 | `F08_partial` | `DEGRADED_COMPLETE`, никогда не clean; 12 кадров и диагностируемые ошибки H.264 |
-| `F08_base` (контроль) | `COMPLETE_CLEAN` |
+| `F08_base` media (контроль) | `COMPLETE_CLEAN` |
 
 - **Границы:** bounded decode ≤ 10 с на файл; timeout классифицируется как
   `TIMEOUT_RESOURCE_FAILURE`, а не PASS.
@@ -719,6 +720,7 @@ c_i − E_i = (c_i − o_i) + (o_i − E_i)
 |---|---|---|---|
 | C-BASE | Baseline вместо PTS | H3 | ≥ 400 мс на F02; 1500 мс на F06 |
 | C-ACC | Итеративное накопление `+33367 µs` | T4 | ≥ 33000 µs при n = 100000 |
+| C-ACC-TRUNC | Итеративное накопление floor-шага `+33366 µs` | T4 | ≥ 66000 µs при n = 100000 |
 | C-TRUNC | floor вместо round | T1 | ≥ 1 µs хотя бы на одном кадре |
 | C-ORIGIN | Повторное вычитание origin | E6 | постоянный сдвиг 1500 мс на F06 |
 | C-SWAP | Перестановка двух меток | T6 | регрессия PTS |
