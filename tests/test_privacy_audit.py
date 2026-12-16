@@ -401,6 +401,7 @@ def test_publication_contract_validates_json_and_xml(tmp_path: Path) -> None:
         ("", "", "", "", 0),
         ("", ' hostname="qa-runner-42"', "", "", 1),
         ("", ' hostname=""', "", "", 1),
+        ("", ' xml:hostname="qa-runner-42"', "", "", 1),
         ("<!-- synthetic detail -->", "", "", "", 1),
         ("", "", "<!-- synthetic detail -->", "", 1),
         ("", "", "", "<!-- synthetic detail -->", 1),
@@ -412,9 +413,9 @@ def test_publication_contract_validates_json_and_xml(tmp_path: Path) -> None:
         ("", "", "<![CDATA[synthetic detail]]>", "", 1),
     ],
     ids=[
-        "pytest-wrapper", "hostname", "empty-hostname", "prolog-comment", "nested-comment",
-        "epilog-comment", "prolog-pi", "nested-pi", "epilog-pi", "doctype", "unused-namespace",
-        "cdata",
+        "pytest-wrapper", "hostname", "empty-hostname", "xml-hostname", "prolog-comment",
+        "nested-comment", "epilog-comment", "prolog-pi", "nested-pi", "epilog-pi", "doctype",
+        "unused-namespace", "cdata",
     ],
 )
 def test_direct_junit_publication_audits_the_final_xml(
@@ -430,9 +431,10 @@ def test_direct_junit_publication_audits_the_final_xml(
         encoding="utf-8",
     )
     result = run_audit("--path", str(artifact), "--publication")
-    assert result.returncode == expected
     if any(marker in result.stdout + result.stderr for marker in ("qa-runner-42", "synthetic")):
         pytest.fail("publication audit exposed prohibited XML content", pytrace=False)
+    returncode = result.returncode
+    assert returncode == expected
 
 
 def test_publication_contract_rejects_uninspectable_content(tmp_path: Path, monkeypatch) -> None:

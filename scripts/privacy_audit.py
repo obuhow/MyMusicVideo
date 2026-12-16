@@ -431,7 +431,11 @@ def _parse_publication_junit(raw: bytes) -> ET.Element:
 
 
 def _validate_junit(root: ET.Element) -> bool:
-    if any(key.casefold() == "hostname" for elem in root.iter() for key in elem.attrib):
+    if any(
+        key.rsplit("}", 1)[-1].casefold() == "hostname"
+        for elem in root.iter()
+        for key in elem.attrib
+    ):
         return False
     if root.tag == "testsuite":
         suites = [root]
