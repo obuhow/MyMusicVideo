@@ -40,7 +40,7 @@ qa-acceptance → git-integration → agent-telemetry.
 
 - Только с явной авторизацией владельца.
 - Fast-forward policy; без force push/merge/tag/release.
-- Проверить CI и JUnit.
+- Проверить hosted CI и доступные проверяемые отчёты; hosted JUnit не публикуется.
 
 ## 6. Разрешение конфликтов
 

@@ -37,7 +37,6 @@ import signal
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
 from collections import Counter
 from fractions import Fraction
 from pathlib import Path
@@ -1000,38 +999,6 @@ def historical_comparisons(
 # ---------------------------------------------------------------------------
 
 
-def write_junit(path: Path, checks: list[dict[str, Any]], duration_s: float) -> None:
-    failures = sum(1 for check in checks if not check["passed"])
-    suite = ET.Element(
-        "testsuite",
-        name="dataset-revalidation",
-        tests=str(len(checks)),
-        failures=str(failures),
-        errors="0",
-        skipped="0",
-        time=f"{duration_s:.3f}",
-    )
-    for check in checks:
-        case = ET.SubElement(
-            suite,
-            "testcase",
-            classname="dataset-revalidation",
-            name=check["name"],
-            time=f"{check.get('time', 0.0):.3f}",
-        )
-        if not check["passed"]:
-            failure = ET.SubElement(
-                case,
-                "failure",
-                message=sanitize_text(check.get("message", "gating check failed"))[:500],
-            )
-            failure.text = sanitize_text(json.dumps(check.get("details", {}), sort_keys=True))
-    tree = ET.ElementTree(suite)
-    ET.indent(tree, space="  ")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tree.write(path, encoding="utf-8", xml_declaration=True)
-
-
 def _markdown_table(header: list[str], rows: list[list[Any]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
     for row in rows:
@@ -1367,15 +1334,15 @@ def write_report(path: Path, result: dict[str, Any]) -> None:
         "threshold was modified by this gate.")
     add("")
 
-    add("## 13. Artifacts and JUnit")
+    add("## 13. Artifacts and gate checks")
     add("")
-    add(f"- JUnit checks: {len(result['checks'])}; failures: "
+    add(f"- Gate checks: {len(result['checks'])}; failures: "
         f"{sum(1 for check in result['checks'] if not check['passed'])}.")
     for check in result["checks"]:
         add(f"  - `{check['name']}`: {'PASS' if check['passed'] else 'FAIL'}")
-    add("- Uploaded artifact files: `revalidation-report.md`, `revalidation-report.json`,")
+    add("- Uploaded scientific files: `revalidation-report.md`, `revalidation-report.json`,")
     add("  `sha256-maps.json`, `fixture-results.json`, `resource-measurements.json`,")
-    add("  `tool-versions.json`, `junit.xml`. No media or private environment data.")
+    add("  `tool-versions.json`. No media or private environment data.")
     add("")
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1572,7 +1539,6 @@ def assemble_result(
 
 
 def run_gate(work_dir: Path, report_dir: Path, timeout_s: int) -> dict[str, Any]:
-    started = time.monotonic()
     work_dir = work_dir.resolve()
     report_dir = report_dir.resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -1600,8 +1566,6 @@ def run_gate(work_dir: Path, report_dir: Path, timeout_s: int) -> dict[str, Any]
             )
 
     result = assemble_result(runs, environment, timeout_s)
-    duration = time.monotonic() - started
-    write_junit(report_dir / "junit.xml", result["checks"], duration)
     write_report(report_dir / "revalidation-report.md", result)
     write_artifacts(report_dir, result, runs, timeout_s)
 

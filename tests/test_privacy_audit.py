@@ -164,14 +164,6 @@ def _valid_json(name: str) -> dict:
     return content
 
 
-def _write_valid_junit(path: Path) -> None:
-    path.write_text(
-        '<testsuite tests="1" failures="0" errors="0" skipped="0" time="0.1">'
-        '<testcase classname="suite" name="safe" time="0.1"/></testsuite>',
-        encoding="utf-8",
-    )
-
-
 def _write_valid_bundle(root: Path) -> None:
     root.mkdir(parents=True, exist_ok=True)
     module = load_module()
@@ -180,7 +172,6 @@ def _write_valid_bundle(root: Path) -> None:
     (root / "revalidation-report.md").write_text(
         "\n".join(module.PUBLICATION_MARKDOWN_HEADINGS), encoding="utf-8"
     )
-    _write_valid_junit(root / "junit.xml")
 
 
 def test_privacy_audit_clean_passes(tmp_path: Path) -> None:
@@ -353,40 +344,32 @@ def test_publication_contract_ignores_repository_exceptions_and_exclusions(tmp_p
 
 def test_publication_contract_rejects_symlinks_and_unknown_formats(tmp_path: Path) -> None:
     module = load_module()
-    target = tmp_path / "target.xml"
-    _write_valid_junit(target)
-    link = tmp_path / "link.xml"
+    target = tmp_path / "target.bin"
+    target.write_bytes(b"safe")
+    link = tmp_path / "link.bin"
     link.symlink_to(target)
     with pytest.raises(ValueError):
         module.audit_publication(link)
     unknown = tmp_path / "payload.bin"
     unknown.write_bytes(b"safe")
     assert module.audit_publication(unknown)["status"] == "FAIL"
-    broken = tmp_path / "broken.xml"
-    broken.symlink_to(tmp_path / "missing-target.xml")
+    broken = tmp_path / "broken.bin"
+    broken.symlink_to(tmp_path / "missing-target.bin")
     with pytest.raises(ValueError):
         module.audit_publication(broken)
 
     bundle = tmp_path / "bundle"
     _write_valid_bundle(bundle)
-    nested_link = bundle / "unexpected.xml"
+    nested_link = bundle / "unexpected.bin"
     nested_link.symlink_to(target)
     assert module.audit_publication(bundle)["status"] == "FAIL"
 
 
-def test_publication_contract_validates_json_and_xml(tmp_path: Path) -> None:
+def test_publication_contract_validates_json(tmp_path: Path) -> None:
     module = load_module()
     bad_json = tmp_path / "revalidation-report.json"
     bad_json.write_text("{", encoding="utf-8")
-    bad_xml = tmp_path / "junit.xml"
     assert module.audit_publication(bad_json)["status"] == "FAIL"
-    bad_xml.write_text(
-        '<testsuite tests="2" failures="0" errors="0" skipped="0" time="0"/>',
-        encoding="utf-8",
-    )
-    assert module.audit_publication(bad_xml)["status"] == "FAIL"
-    bad_xml.write_text("<html/>", encoding="utf-8")
-    assert module.audit_publication(bad_xml)["status"] == "FAIL"
 
     duplicates = tmp_path / "revalidation-report.json"
     duplicates.write_text('{"same": 1, "same": 2}', encoding="utf-8")
@@ -395,46 +378,21 @@ def test_publication_contract_validates_json_and_xml(tmp_path: Path) -> None:
     assert module.audit_publication(duplicates)["status"] == "FAIL"
 
 
-@pytest.mark.parametrize(
-    ("before", "attribute", "inside", "after", "expected"),
-    [
-        ("", "", "", "", 0),
-        ("", ' hostname="qa-runner-42"', "", "", 1),
-        ("", ' hostname=""', "", "", 1),
-        ("", ' xml:hostname="qa-runner-42"', "", "", 1),
-        ("<!-- synthetic detail -->", "", "", "", 1),
-        ("", "", "<!-- synthetic detail -->", "", 1),
-        ("", "", "", "<!-- synthetic detail -->", 1),
-        ("<?synthetic detail?>", "", "", "", 1),
-        ("", "", "<?synthetic detail?>", "", 1),
-        ("", "", "", "<?synthetic detail?>", 1),
-        ('<!DOCTYPE testsuites SYSTEM "synthetic.dtd">', "", "", "", 1),
-        ("", ' xmlns:unused="urn:synthetic"', "", "", 1),
-        ("", "", "<![CDATA[synthetic detail]]>", "", 1),
-    ],
-    ids=[
-        "pytest-wrapper", "hostname", "empty-hostname", "xml-hostname", "prolog-comment",
-        "nested-comment", "epilog-comment", "prolog-pi", "nested-pi", "epilog-pi", "doctype",
-        "unused-namespace", "cdata",
-    ],
-)
-def test_direct_junit_publication_audits_the_final_xml(
-    tmp_path: Path, before: str, attribute: str, inside: str, after: str, expected: int
-) -> None:
+def test_publication_contract_rejects_xml_and_unexpected_bundle_files(tmp_path: Path) -> None:
+    module = load_module()
     artifact = tmp_path / "junit.xml"
-    artifact.write_text(
-        '<?xml version="1.0" encoding="utf-8"?>' + before
-        + '<testsuites><testsuite name="pytest" tests="1" failures="0" errors="0" '
-        'skipped="0" time="0.02" timestamp="2026-01-01T00:00:00"' + attribute + '>'
-        + inside + '<testcase classname="test_sample" name="test_pass" time="0.01"/>'
-        '</testsuite></testsuites>' + after,
-        encoding="utf-8",
-    )
-    result = run_audit("--path", str(artifact), "--publication")
-    if any(marker in result.stdout + result.stderr for marker in ("qa-runner-42", "synthetic")):
-        pytest.fail("publication audit exposed prohibited XML content", pytrace=False)
-    returncode = result.returncode
-    assert returncode == expected
+    artifact.write_text("<testsuite/>", encoding="utf-8")
+    result = module.audit_publication(artifact)
+    assert result["status"] == "FAIL"
+    assert "unsupported payload entry" in result["errors"]
+
+    bundle = tmp_path / "bundle"
+    _write_valid_bundle(bundle)
+    (bundle / "junit.xml").write_text("<testsuite/>", encoding="utf-8")
+    result = module.audit_publication(bundle)
+    assert result["status"] == "FAIL"
+    assert "publication file set incomplete" in result["errors"]
+    assert "unsupported payload entry" in result["errors"]
 
 
 def test_publication_contract_rejects_uninspectable_content(tmp_path: Path, monkeypatch) -> None:
@@ -492,31 +450,12 @@ def test_publication_contract_inspects_sensitive_json_field_values(tmp_path: Pat
     assert "4242" not in json.dumps(result)
 
 
-def test_publication_contract_rejects_uid_pid_and_bus_xml_attributes(tmp_path: Path) -> None:
-    module = load_module()
-    artifact = tmp_path / "junit.xml"
-    artifact.write_text(
-        '<testsuite tests="1" failures="0" errors="0" skipped="0">'
-        '<testcase classname="suite" name="safe" uid="4242" pid="91" '
-        'DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/4242/bus"/></testsuite>',
-        encoding="utf-8",
-    )
-    result = module.audit_publication(artifact)
-    assert result["status"] == "FAIL"
-    assert {entry["rule"] for entry in result["violations"]} >= {
-        "uid_pid",
-        "bus_address",
-        "runtime_directory",
-    }
-    assert "4242" not in json.dumps(result)
-
-
 def test_publication_contract_accepts_complete_scientific_bundle(tmp_path: Path) -> None:
     module = load_module()
     _write_valid_bundle(tmp_path / "reports")
     result = module.audit_publication(tmp_path / "reports")
     assert result["status"] == "PASS"
-    assert result["scanned_files"] == 7
+    assert result["scanned_files"] == len(module.PUBLICATION_FILES) == 6
     assert result["root"] == "<external-path>"
 
 
@@ -531,7 +470,6 @@ def test_display_root_redacts_user_path() -> None:
     "relative",
     [
         "scripts/ci_diagnostics.py",
-        "scripts/sanitize_ci_artifact.py",
         "tests/test_ci_diagnostics.py",
         "tests/test_ci_workflows.py",
     ],

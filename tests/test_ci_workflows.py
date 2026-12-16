@@ -266,8 +266,6 @@ def audited_path(step: dict[str, str]) -> str:
 
 UPLOADS = [
     ("dataset-revalidation.yml", "dataset-revalidation"),
-    ("ci.yml", "resource-guard-junit"),
-    ("ci.yml", "junit-results"),
 ]
 
 
@@ -297,48 +295,103 @@ def test_audit_immediately_precedes_upload(workflow: str, artifact: str) -> None
     assert upload_index == audit_index + 1
 
 
+def test_gate_c_upload_is_xml_free_and_strictly_audited() -> None:
+    workflow = load_workflow("dataset-revalidation.yml")
+    assert ".xml" not in workflow.lower()
+    steps, upload = upload_step("dataset-revalidation.yml", "dataset-revalidation")
+    audit = audit_step(steps, upload)
+    assert "--publication" in audit["run"]
+    assert audited_path(audit) == upload["with.path"]
+    assert upload["with.path"] == "reports/r1-dataset-revalidation"
+
+
+def test_ordinary_ci_does_not_publish_junit_or_raw_pytest_logs() -> None:
+    workflow = load_workflow("ci.yml")
+    assert "junit" not in workflow.lower()
+    assert "sanitize_ci_artifact.py" not in workflow
+    assert "actions/upload-artifact@" not in workflow
+    assert "cat /tmp/project-pytest.log" not in workflow
+    assert "cat /tmp/resource-guard-pytest.log" not in workflow
+
+
+def test_ordinary_ci_preserves_required_checks_and_failure_propagation() -> None:
+    steps = parse_steps(load_workflow("ci.yml"))["test"]
+    ruff = next(step for step in steps if step.get("name") == "Ruff")
+    project = next(step for step in steps if step.get("name") == "Project pytest suite")
+    resource_guard = next(step for step in steps if step.get("id") == "resource-guard-tests")
+    assert ruff["run"] == "uv run ruff check ."
+    assert project["if"] == "always() && !cancelled()"
+    assert "uv run pytest -q" in project["run"]
+    assert "> /tmp/project-pytest.log 2>&1" in project["run"]
+    assert "--junitxml" not in project["run"]
+    assert resource_guard["if"] == "always() && !cancelled()"
+    assert "PYTHONPATH=tools/resource-guard uv run pytest -q tools/resource-guard/tests" in (
+        resource_guard["run"]
+    )
+    assert "> /tmp/resource-guard-pytest.log 2>&1" in resource_guard["run"]
+    assert "--junitxml" not in resource_guard["run"]
+    assert "|| true" not in project["run"] + resource_guard["run"]
+    assert next(
+        step
+        for step in steps
+        if "generate --family all --profile smoke" in step.get("run", "")
+    )
+    assert next(
+        step
+        for step in steps
+        if "validate --input reports/r1-t4/dataset" in step.get("run", "")
+    )
+    assert next(step for step in steps if "privacy_audit.py --tracked" in step.get("run", ""))
+
+
 @pytest.mark.parametrize(
-    ("workflow", "artifact", "sanitize_name"),
+    ("step_name", "log_path"),
     [
-        ("dataset-revalidation.yml", "dataset-revalidation", "Sanitize Gate C JUnit XML"),
-        ("ci.yml", "resource-guard-junit", "Sanitize Resource Guard JUnit XML"),
-        ("ci.yml", "junit-results", "Sanitize JUnit XML"),
+        ("Project pytest suite", "/tmp/project-pytest.log"),
+        ("Resource Guard tests (separate suite)", "/tmp/resource-guard-pytest.log"),
     ],
 )
-def test_junit_publication_is_sanitized_before_audit(
-    workflow: str, artifact: str, sanitize_name: str
+def test_pytest_failure_propagates_without_exposing_raw_output(
+    tmp_path: Path, step_name: str, log_path: str
 ) -> None:
-    steps, upload = upload_step(workflow, artifact)
-    audit = audit_step(steps, upload)
-    sanitizer = next(step for step in steps if step.get("name") == sanitize_name)
-    sanitizer_index = next(index for index, step in enumerate(steps) if step is sanitizer)
-    audit_index = next(index for index, step in enumerate(steps) if step is audit)
-    assert sanitizer_index < audit_index
-    if workflow == "ci.yml":
-        run = sanitizer.get("run", "")
-        assert "sanitize_ci_artifact.py" in run
-        assert f"--path {upload['with.path']}" in run
-        assert "--publication" in audit["run"]
-
-
-def test_resource_guard_annotation_ignores_junit_values(tmp_path: Path) -> None:
     steps = parse_steps(load_workflow("ci.yml"))["test"]
-    _, upload = upload_step("ci.yml", "resource-guard-junit")
-    junit = tmp_path / upload["with.path"]
-    junit.parent.mkdir(parents=True)
-    junit.write_text(
-        '<testsuites failures="synthetic-aggregate">'
-        '<testsuite tests="0" failures="0" errors="0" skipped="0"/>'
-        '</testsuites>',
+    step = next(step for step in steps if step.get("name") == step_name)
+    executable_dir = tmp_path / "bin"
+    executable_dir.mkdir()
+    fake_uv = executable_dir / "uv"
+    fake_uv.write_text(
+        "#!/bin/sh\n"
+        "printf 'synthetic private diagnostic\\n'\n"
+        "printf 'synthetic private stderr\\n' >&2\n"
+        "exit 17\n",
         encoding="utf-8",
     )
+    fake_uv.chmod(0o755)
+    log_file = tmp_path / "pytest.log"
+    command = step["run"].replace(log_path, str(log_file))
+    result = subprocess.run(
+        ["bash", "-e", "-c", dedent(command)],
+        env={**environ, "PATH": f"{executable_dir}:{environ.get('PATH', '')}"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert result.returncode == 17
+    assert result.stdout == result.stderr == ""
+    logged = log_file.read_text(encoding="utf-8")
+    assert "synthetic private diagnostic" in logged
+    assert "synthetic private stderr" in logged
+
+
+def test_resource_guard_annotation_uses_only_fixed_failure_message(tmp_path: Path) -> None:
+    steps = parse_steps(load_workflow("ci.yml"))["test"]
     summary = tmp_path / "summary"
     summary.touch()
 
-    test_step = next(step for step in steps if "tools/resource-guard/tests" in step.get("run", ""))
-    assert test_step["run"].strip().endswith(
-        f"--junitxml={upload['with.path']} > /tmp/resource-guard-pytest.log 2>&1"
-    )
+    test_step = next(step for step in steps if step.get("id") == "resource-guard-tests")
+    assert test_step["run"].strip().endswith("> /tmp/resource-guard-pytest.log 2>&1")
+    assert "--junitxml" not in test_step["run"]
     annotation = next(
         step for step in steps if step.get("name") == "Annotate Resource Guard failure"
     )
@@ -360,11 +413,7 @@ def test_resource_guard_annotation_ignores_junit_values(tmp_path: Path) -> None:
     fixed = "::error title=Resource Guard tests::One or more tests failed; details withheld.\n"
     if result.returncode or result.stdout != fixed or result.stderr or summary.stat().st_size:
         pytest.fail("Resource Guard annotation produced unexpected output", pytrace=False)
-    assert all(
-        "GITHUB_STEP_SUMMARY" not in step.get("run", "")
-        for step in steps
-        if upload["with.path"] in step.get("run", "")
-    )
+    assert "/tmp/resource-guard-pytest.log" not in annotation["run"]
 
 
 @pytest.mark.parametrize("workflow", ["ci.yml", "dataset-revalidation.yml"])

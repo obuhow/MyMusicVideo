@@ -577,11 +577,9 @@ def test_report_and_artifacts_are_written(tmp_path):
         "private " + "unix:path=/run/user/4242/bus UID=4242 PID=91"
     )
     result = dr.assemble_result(runs, _fake_environment(), 600)
-    dr.write_junit(tmp_path / "junit.xml", result["checks"], 12.0)
     dr.write_report(tmp_path / "revalidation-report.md", result)
     dr.write_artifacts(tmp_path, result, runs, 600)
     for name in (
-        "junit.xml",
         "revalidation-report.md",
         "revalidation-report.json",
         "sha256-maps.json",
@@ -590,6 +588,7 @@ def test_report_and_artifacts_are_written(tmp_path):
         "tool-versions.json",
     ):
         assert (tmp_path / name).is_file(), name
+    assert not (tmp_path / "junit.xml").exists()
     for name in ("revalidation-report.json", "resource-measurements.json"):
         artifact_text = (tmp_path / name).read_text(encoding="utf-8")
         assert "unix:path" not in artifact_text
@@ -614,6 +613,7 @@ def test_report_and_artifacts_are_written(tmp_path):
         "L01-L06",
         "Resource measurements",
         "Tool versions",
+        "Artifacts and gate checks",
     ):
         assert heading in report, heading
     # No generated media is written to the artifact directory.
@@ -651,16 +651,3 @@ def test_rejects_non_pinned_seed(tmp_path):
         ]
     )
     assert code == 2
-
-
-def test_junit_is_written_with_failures(tmp_path):
-    checks = [
-        {"name": "ok", "passed": True, "details": {}},
-        {"name": "bad", "passed": False, "message": "boom", "details": {"x": 1}},
-    ]
-    path = tmp_path / "junit.xml"
-    dr.write_junit(path, checks, 1.5)
-    text = path.read_text()
-    assert 'tests="2"' in text
-    assert 'failures="1"' in text
-    assert "boom" in text

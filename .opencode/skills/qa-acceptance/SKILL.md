@@ -30,12 +30,13 @@ description: Independently verify requirements, distinguish self-report from acc
 4. Выполнить mutation tests, где применимо.
 5. Провести privacy audit.
 6. Проверить exact-SHA CI.
-7. Собрать JUnit evidence.
+7. Собрать доступное test evidence. Если hosted JUnit не публикуется, проверять
+   hosted run и доступные отчёты; локальный JUnit не подменяет hosted evidence.
 8. Зафиксировать статус PASS/PARTIAL/FAIL.
 
 ## Evidence
 - Traceability matrix.
-- JUnit XML.
+- JUnit XML, если он доступен и релевантен; не ожидать hosted публикацию.
 - CI ссылки.
 - Privacy audit JSON.
 

@@ -103,12 +103,6 @@ jobs:
           print(f"::{level} title=Gate C verdict::gating={verdict}; diagnostics withheld")
           PY
 
-      - name: Sanitize Gate C JUnit XML
-        if: always()
-        run: |
-          uv run python scripts/sanitize_ci_artifact.py \
-            --path reports/r1-dataset-revalidation/junit.xml
-
       - name: Privacy audit of uploaded artifacts
         id: privacy-audit
         # Always run so a generation failure can still publish safe diagnostics.

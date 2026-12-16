@@ -29,12 +29,13 @@ description: Integrate accepted work with explicit authorization, ancestry check
 4. Запушить только разрешённую ветку.
 5. Создать PR, если доступ есть.
 6. Проверить branch CI и PR CI.
-7. Сохранить ссылки на CI/JUnit.
+7. Сохранить ссылки на CI и проверяемые опубликованные артефакты. Hosted JUnit
+   может отсутствовать и не должен считаться обязательным evidence.
 
 ## Evidence
 - Commit SHA.
 - Branch/PR ссылки.
-- CI run URLs и JUnit artifacts.
+- CI run URLs и доступные научные artifacts; локальный JUnit не является hosted CI evidence.
 
 ## Failure handling
 - Без авторизации — остановиться и сообщить блокер.

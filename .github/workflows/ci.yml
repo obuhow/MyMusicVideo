@@ -44,26 +44,21 @@ jobs:
       - name: Ruff
         run: uv run ruff check .
 
-      - name: Pytest with JUnit XML
-        run: uv run pytest -q --junitxml=reports/r1-t2/junit.xml > /tmp/project-pytest.log 2>&1
-
-      - name: Sanitize JUnit XML
-        if: always()
-        run: |
-          uv run python scripts/sanitize_ci_artifact.py \
-            --path reports/r1-t2/junit.xml
+      - name: Project pytest suite
+        if: always() && !cancelled()
+        run: uv run pytest -q > /tmp/project-pytest.log 2>&1
 
       - name: Resource Guard tests (separate suite)
         id: resource-guard-tests
+        if: always() && !cancelled()
         timeout-minutes: 10
         run: |
-          mkdir -p reports/resource-guard
           export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
           if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
             export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           fi
           PYTHONPATH=tools/resource-guard uv run pytest -q tools/resource-guard/tests \
-            --junitxml=reports/resource-guard/junit.xml > /tmp/resource-guard-pytest.log 2>&1
+            > /tmp/resource-guard-pytest.log 2>&1
 
       - name: Resource Guard environment diagnostics
         # Publishes only controller names, availability flags and coarse status.
@@ -74,30 +69,6 @@ jobs:
         if: always() && steps.resource-guard-tests.outcome == 'failure'
         run: echo '::error title=Resource Guard tests::One or more tests failed; details withheld.'
 
-      - name: Sanitize Resource Guard JUnit XML
-        if: always()
-        run: |
-          uv run python scripts/sanitize_ci_artifact.py \
-            --path reports/resource-guard/junit.xml
-
-      - name: Privacy audit of Resource Guard artifacts
-        id: privacy-audit-resource-guard
-        # Audit the exact file that is uploaded; a missing file fails closed.
-        if: always()
-        timeout-minutes: 5
-        run: |
-          uv run python scripts/privacy_audit.py \
-            --path reports/resource-guard/junit.xml --publication
-
-      - name: Upload Resource Guard JUnit XML
-        if: always() && !cancelled() && steps.privacy-audit-resource-guard.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: resource-guard-junit
-          path: reports/resource-guard/junit.xml
-          if-no-files-found: error
-          retention-days: 30
-
       - name: Generate smoke synthetic dataset
         run: uv run python -m mymusicvideo.synthetic generate --family all --profile smoke --seed 42 --output reports/r1-t4/dataset
 
@@ -106,21 +77,3 @@ jobs:
 
       - name: Privacy audit (tracked files)
         run: uv run python scripts/privacy_audit.py --tracked
-
-      - name: Privacy audit of JUnit results
-        id: privacy-audit-junit
-        # Audit the exact file that is uploaded; a missing file fails closed.
-        if: always()
-        timeout-minutes: 5
-        run: |
-          uv run python scripts/privacy_audit.py \
-            --path reports/r1-t2/junit.xml --publication
-
-      - name: Upload JUnit XML
-        if: always() && !cancelled() && steps.privacy-audit-junit.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: junit-results
-          path: reports/r1-t2/junit.xml
-          if-no-files-found: error
-          retention-days: 30

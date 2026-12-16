@@ -20,10 +20,8 @@ import os
 import re
 import stat
 import subprocess
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
-from xml.parsers import expat
 
 SUBPROCESS_TIMEOUT = 30
 
@@ -275,7 +273,7 @@ PUBLICATION_MARKDOWN_HEADINGS = (
     "## 10. Resource measurements",
     "## 11. Tool versions",
     "## 12. Classification summary and limitations",
-    "## 13. Artifacts and JUnit",
+    "## 13. Artifacts and gate checks",
 )
 PUBLICATION_RUN_LABELS = {"smoke-a", "smoke-b", "full-a", "full-b"}
 PUBLICATION_RUN_FIELDS = {
@@ -337,12 +335,7 @@ PUBLICATION_CI_FIELDS = {
     "image_os",
     "image_version",
 }
-PUBLICATION_FILES = {
-    "junit.xml",
-    "revalidation-report.md",
-    *PUBLICATION_JSON_FIELDS,
-}
-DATASET_PUBLICATION_FILES = PUBLICATION_FILES
+PUBLICATION_FILES = {"revalidation-report.md", *PUBLICATION_JSON_FIELDS}
 PUBLICATION_RULES = RULES + [
     ("runtime_directory", re.compile(r"/run/user/\d+")),
     ("bus_address", re.compile(r"unix:(?:path|abstract)=[^\s\"']+")),
@@ -402,114 +395,6 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
             raise ValueError("duplicate JSON key")
         result[key] = value
     return result
-
-
-def _parse_publication_junit(raw: bytes) -> ET.Element:
-    builder = ET.TreeBuilder()
-    parser = expat.ParserCreate(encoding="utf-8", namespace_separator="}")
-
-    def reject(*_args: object) -> None:
-        raise ValueError("unsupported XML structure")
-
-    def check_declaration(version: str, encoding: str | None, _standalone: int) -> None:
-        if version != "1.0" or (encoding is not None and encoding.lower() != "utf-8"):
-            reject()
-
-    # Reject markup that the JUnit tree would otherwise discard, including
-    # comments and instructions before or after the root element.
-    parser.CommentHandler = reject
-    parser.ProcessingInstructionHandler = reject
-    parser.StartDoctypeDeclHandler = reject
-    parser.StartNamespaceDeclHandler = reject
-    parser.StartCdataSectionHandler = reject
-    parser.XmlDeclHandler = check_declaration
-    parser.StartElementHandler = builder.start
-    parser.EndElementHandler = builder.end
-    parser.CharacterDataHandler = builder.data
-    parser.Parse(raw, True)
-    return builder.close()
-
-
-def _validate_junit(root: ET.Element) -> bool:
-    if any(
-        key.rsplit("}", 1)[-1].casefold() == "hostname"
-        for elem in root.iter()
-        for key in elem.attrib
-    ):
-        return False
-    if root.tag == "testsuite":
-        suites = [root]
-    elif root.tag == "testsuites":
-        suites = list(root)
-        if any(suite.tag != "testsuite" for suite in suites):
-            return False
-    else:
-        return False
-    if not suites:
-        return False
-
-    totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
-    for suite in suites:
-        cases = [child for child in suite if child.tag == "testcase"]
-        if len(cases) != len(list(suite)):
-            return False
-        try:
-            counts = {
-                key: int(suite.attrib[key])
-                for key in ("tests", "failures", "errors", "skipped")
-            }
-        except (KeyError, ValueError):
-            return False
-        if any(value < 0 for value in counts.values()) or counts["tests"] != len(cases):
-            return False
-        try:
-            suite_time = float(suite.attrib["time"]) if "time" in suite.attrib else 0.0
-            if not math.isfinite(suite_time) or suite_time < 0:
-                return False
-        except ValueError:
-            return False
-        for case in cases:
-            if case.tag != "testcase":
-                return False
-            outcomes = list(case)
-            if any(outcome.tag not in {"failure", "error", "skipped"} for outcome in outcomes):
-                return False
-            if len(outcomes) > 1 or any(list(outcome) for outcome in outcomes):
-                return False
-            if "time" in case.attrib:
-                try:
-                    case_time = float(case.attrib["time"])
-                    if not math.isfinite(case_time) or case_time < 0:
-                        return False
-                except ValueError:
-                    return False
-        observed = {
-            "tests": len(cases),
-            "failures": sum(case.find("failure") is not None for case in cases),
-            "errors": sum(case.find("error") is not None for case in cases),
-            "skipped": sum(case.find("skipped") is not None for case in cases),
-        }
-        if observed != counts:
-            return False
-        for key, value in counts.items():
-            totals[key] += value
-
-    if root.tag == "testsuites":
-        for key, expected in totals.items():
-            if key in root.attrib:
-                try:
-                    if int(root.attrib[key]) != expected:
-                        return False
-                except ValueError:
-                    return False
-        if "time" in root.attrib:
-            try:
-                root_time = float(root.attrib["time"])
-                if not math.isfinite(root_time) or root_time < 0:
-                    return False
-            except ValueError:
-                return False
-    return True
 
 
 def _valid_string_or_none(value: Any) -> bool:
@@ -800,7 +685,7 @@ def audit_publication(root: Path) -> dict[str, Any]:
                         errors.append("unsupported payload entry")
         except OSError:
             errors.append("payload could not be inspected")
-        if {path.name for path in paths} != DATASET_PUBLICATION_FILES:
+        if {path.name for path in paths} != PUBLICATION_FILES:
             errors.append("publication file set incomplete")
 
     if not paths:
@@ -819,23 +704,6 @@ def audit_publication(root: Path) -> dict[str, Any]:
             if path.name.endswith(".json"):
                 content = _parse_publication_json(path, text)
                 strings = _json_strings(content)
-            elif path.name == "junit.xml":
-                content = _parse_publication_junit(raw)
-                if not _validate_junit(content):
-                    errors.append("unsupported XML structure")
-                    continue
-                strings = [
-                    value
-                    for elem in content.iter()
-                    for value in [elem.text, elem.tail, *elem.attrib.values()]
-                    if value
-                ]
-                for elem in content.iter():
-                    strings.extend(f"{key}={value}" for key, value in elem.attrib.items())
-                    named_field = elem.attrib.get("name", "")
-                    named_value = elem.attrib.get("value")
-                    if named_field and named_value is not None:
-                        strings.append(f"{named_field}={named_value}")
             elif path.name == "revalidation-report.md":
                 if any(heading not in text for heading in PUBLICATION_MARKDOWN_HEADINGS):
                     errors.append("scientific report incomplete")
@@ -854,7 +722,7 @@ def audit_publication(root: Path) -> dict[str, Any]:
                             }
                         )
             files.append(path.name)
-        except (OSError, UnicodeError, ValueError, expat.ExpatError):
+        except (OSError, UnicodeError, ValueError):
             errors.append("payload could not be inspected")
     return {
         "status": "PASS" if files and not violations and not errors else "FAIL",
