@@ -23,6 +23,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+from xml.parsers import expat
 
 SUBPROCESS_TIMEOUT = 30
 
@@ -403,7 +404,35 @@ def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _parse_publication_junit(raw: bytes) -> ET.Element:
+    builder = ET.TreeBuilder()
+    parser = expat.ParserCreate(encoding="utf-8", namespace_separator="}")
+
+    def reject(*_args: object) -> None:
+        raise ValueError("unsupported XML structure")
+
+    def check_declaration(version: str, encoding: str | None, _standalone: int) -> None:
+        if version != "1.0" or (encoding is not None and encoding.lower() != "utf-8"):
+            reject()
+
+    # Reject markup that the JUnit tree would otherwise discard, including
+    # comments and instructions before or after the root element.
+    parser.CommentHandler = reject
+    parser.ProcessingInstructionHandler = reject
+    parser.StartDoctypeDeclHandler = reject
+    parser.StartNamespaceDeclHandler = reject
+    parser.StartCdataSectionHandler = reject
+    parser.XmlDeclHandler = check_declaration
+    parser.StartElementHandler = builder.start
+    parser.EndElementHandler = builder.end
+    parser.CharacterDataHandler = builder.data
+    parser.Parse(raw, True)
+    return builder.close()
+
+
 def _validate_junit(root: ET.Element) -> bool:
+    if any(key.casefold() == "hostname" for elem in root.iter() for key in elem.attrib):
+        return False
     if root.tag == "testsuite":
         suites = [root]
     elif root.tag == "testsuites":
@@ -787,9 +816,7 @@ def audit_publication(root: Path) -> dict[str, Any]:
                 content = _parse_publication_json(path, text)
                 strings = _json_strings(content)
             elif path.name == "junit.xml":
-                if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
-                    raise ValueError("unsupported XML structure")
-                content = ET.fromstring(text)
+                content = _parse_publication_junit(raw)
                 if not _validate_junit(content):
                     errors.append("unsupported XML structure")
                     continue
@@ -823,7 +850,7 @@ def audit_publication(root: Path) -> dict[str, Any]:
                             }
                         )
             files.append(path.name)
-        except (OSError, UnicodeError, ValueError, ET.ParseError):
+        except (OSError, UnicodeError, ValueError, expat.ExpatError):
             errors.append("payload could not be inspected")
     return {
         "status": "PASS" if files and not violations and not errors else "FAIL",

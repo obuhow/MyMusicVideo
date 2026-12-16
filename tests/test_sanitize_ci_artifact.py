@@ -22,7 +22,6 @@ sanitizer = load_module()
 
 def test_sanitize_text_removes_prohibited_values() -> None:
     raw_values = {
-        "hostname": "runner-1",
         "home": "/home/" + "alice/project",
         "runtime": "/run/user/" + "1000",
         "bus": "unix:path=" + "/run/user/1000/bus",
@@ -35,7 +34,6 @@ def test_sanitize_text_removes_prohibited_values() -> None:
     }
     text = "\n".join(
         [
-            'hostname="runner-1"',
             "home " + raw_values["home"],
             "runtime " + raw_values["runtime"],
             "bus " + raw_values["bus"],
@@ -49,7 +47,6 @@ def test_sanitize_text_removes_prohibited_values() -> None:
     cleaned = sanitizer.sanitize_text(text)
     for label, raw in raw_values.items():
         assert raw not in cleaned, label
-    assert 'hostname="redacted"' in cleaned
 
 
 def test_sanitize_text_preserves_measurements_and_relative_paths() -> None:
@@ -117,8 +114,10 @@ def test_junit_sanitizer_removes_free_form_output_and_keeps_result_semantics(
 
     artifact = tmp_path / "junit.xml"
     artifact.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>'
         '<testsuites tests="3" failures="1" errors="0" skipped="1">'
-        '<testsuite tests="3" failures="1" errors="0" skipped="1" time="0.3">'
+        '<testsuite tests="3" failures="1" errors="0" skipped="1" time="0.3" '
+        'hostname="qa-runner-42">'
         '<properties><property name="uid" value="4242"/></properties>'
         '<testcase classname="suite" name="ok" time="0.1"/>'
         '<testcase classname="suite" name="bad" time="0.1">'
@@ -132,6 +131,8 @@ def test_junit_sanitizer_removes_free_form_output_and_keeps_result_semantics(
 
     assert sanitizer.sanitize_file(artifact)
     content = artifact.read_text(encoding="utf-8")
+    if "hostname=" in content or "qa-runner-42" in content:
+        raise AssertionError("sanitized JUnit contains a runner identifier")
     suite = ET.fromstring(content).find("testsuite")
     assert suite is not None
     assert (suite.get("tests"), suite.get("failures"), suite.get("skipped")) == (

@@ -8,7 +8,10 @@ the workflow decision in a separate helper.
 from __future__ import annotations
 
 import re
+import subprocess
+from os import environ
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -298,7 +301,7 @@ def test_audit_immediately_precedes_upload(workflow: str, artifact: str) -> None
     ("workflow", "artifact", "sanitize_name"),
     [
         ("dataset-revalidation.yml", "dataset-revalidation", "Sanitize Gate C JUnit XML"),
-        ("ci.yml", "resource-guard-junit", "Resource Guard test summary"),
+        ("ci.yml", "resource-guard-junit", "Sanitize Resource Guard JUnit XML"),
         ("ci.yml", "junit-results", "Sanitize JUnit XML"),
     ],
 )
@@ -312,7 +315,56 @@ def test_junit_publication_is_sanitized_before_audit(
     audit_index = next(index for index, step in enumerate(steps) if step is audit)
     assert sanitizer_index < audit_index
     if workflow == "ci.yml":
-        assert "sanitize_ci_artifact.py" in sanitizer.get("run", "")
+        run = sanitizer.get("run", "")
+        assert "sanitize_ci_artifact.py" in run
+        assert f"--path {upload['with.path']}" in run
+        assert "--publication" in audit["run"]
+
+
+def test_resource_guard_annotation_ignores_junit_values(tmp_path: Path) -> None:
+    steps = parse_steps(load_workflow("ci.yml"))["test"]
+    _, upload = upload_step("ci.yml", "resource-guard-junit")
+    junit = tmp_path / upload["with.path"]
+    junit.parent.mkdir(parents=True)
+    junit.write_text(
+        '<testsuites failures="synthetic-aggregate">'
+        '<testsuite tests="0" failures="0" errors="0" skipped="0"/>'
+        '</testsuites>',
+        encoding="utf-8",
+    )
+    summary = tmp_path / "summary"
+    summary.touch()
+
+    test_step = next(step for step in steps if "tools/resource-guard/tests" in step.get("run", ""))
+    assert test_step["run"].strip().endswith(
+        f"--junitxml={upload['with.path']} > /tmp/resource-guard-pytest.log 2>&1"
+    )
+    annotation = next(
+        step for step in steps if step.get("name") == "Annotate Resource Guard failure"
+    )
+    assert steps.index(test_step) < steps.index(annotation)
+    for outcome in ("failure", "success", "skipped", "cancelled"):
+        assert evaluate(annotation["if"], steps={test_step["id"]: {"outcome": outcome}}) is (
+            outcome == "failure"
+        )
+
+    result = subprocess.run(
+        ["bash", "-e", "-c", dedent(annotation["run"])],
+        cwd=tmp_path,
+        env={**environ, "GITHUB_STEP_SUMMARY": str(summary)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    fixed = "::error title=Resource Guard tests::One or more tests failed; details withheld.\n"
+    if result.returncode or result.stdout != fixed or result.stderr or summary.stat().st_size:
+        pytest.fail("Resource Guard annotation produced unexpected output", pytrace=False)
+    assert all(
+        "GITHUB_STEP_SUMMARY" not in step.get("run", "")
+        for step in steps
+        if upload["with.path"] in step.get("run", "")
+    )
 
 
 @pytest.mark.parametrize("workflow", ["ci.yml", "dataset-revalidation.yml"])

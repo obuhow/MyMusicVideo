@@ -54,6 +54,7 @@ jobs:
             --path reports/r1-t2/junit.xml
 
       - name: Resource Guard tests (separate suite)
+        id: resource-guard-tests
         timeout-minutes: 10
         run: |
           mkdir -p reports/resource-guard
@@ -69,46 +70,15 @@ jobs:
         if: always()
         run: uv run python scripts/ci_diagnostics.py >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Resource Guard test summary
+      - name: Annotate Resource Guard failure
+        if: always() && steps.resource-guard-tests.outcome == 'failure'
+        run: echo '::error title=Resource Guard tests::One or more tests failed; details withheld.'
+
+      - name: Sanitize Resource Guard JUnit XML
         if: always()
         run: |
           uv run python scripts/sanitize_ci_artifact.py \
             --path reports/resource-guard/junit.xml
-          uv run python - <<'PY' > reports/resource-guard/annotations.txt
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          path = Path("reports/resource-guard/junit.xml")
-          if path.exists():
-              suite = ET.parse(path).getroot()
-              for case in suite.iter("testcase"):
-                  failure = case.find("failure")
-                  if failure is None:
-                      failure = case.find("error")
-                  if failure is None:
-                      continue
-                  print("::error title=Resource Guard tests::One or more tests failed; details withheld.")
-          PY
-          cat reports/resource-guard/annotations.txt
-          cat reports/resource-guard/annotations.txt >> "$GITHUB_STEP_SUMMARY"
-          uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          path = Path("reports/resource-guard/junit.xml")
-          print("### Resource Guard tests")
-          print()
-          if not path.exists():
-              print("JUnit XML not found.")
-          else:
-              suite = ET.parse(path).getroot()
-              print(
-                  f"- tests: {suite.get('tests')}, failures: {suite.get('failures')}, "
-                  f"errors: {suite.get('errors')}, time: {suite.get('time')}s"
-              )
-              if int(suite.get("failures", "0")) or int(suite.get("errors", "0")):
-                  print("- One or more tests failed; details withheld.")
-          PY
 
       - name: Privacy audit of Resource Guard artifacts
         id: privacy-audit-resource-guard

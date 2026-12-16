@@ -395,6 +395,46 @@ def test_publication_contract_validates_json_and_xml(tmp_path: Path) -> None:
     assert module.audit_publication(duplicates)["status"] == "FAIL"
 
 
+@pytest.mark.parametrize(
+    ("before", "attribute", "inside", "after", "expected"),
+    [
+        ("", "", "", "", 0),
+        ("", ' hostname="qa-runner-42"', "", "", 1),
+        ("", ' hostname=""', "", "", 1),
+        ("<!-- synthetic detail -->", "", "", "", 1),
+        ("", "", "<!-- synthetic detail -->", "", 1),
+        ("", "", "", "<!-- synthetic detail -->", 1),
+        ("<?synthetic detail?>", "", "", "", 1),
+        ("", "", "<?synthetic detail?>", "", 1),
+        ("", "", "", "<?synthetic detail?>", 1),
+        ('<!DOCTYPE testsuites SYSTEM "synthetic.dtd">', "", "", "", 1),
+        ("", ' xmlns:unused="urn:synthetic"', "", "", 1),
+        ("", "", "<![CDATA[synthetic detail]]>", "", 1),
+    ],
+    ids=[
+        "pytest-wrapper", "hostname", "empty-hostname", "prolog-comment", "nested-comment",
+        "epilog-comment", "prolog-pi", "nested-pi", "epilog-pi", "doctype", "unused-namespace",
+        "cdata",
+    ],
+)
+def test_direct_junit_publication_audits_the_final_xml(
+    tmp_path: Path, before: str, attribute: str, inside: str, after: str, expected: int
+) -> None:
+    artifact = tmp_path / "junit.xml"
+    artifact.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>' + before
+        + '<testsuites><testsuite name="pytest" tests="1" failures="0" errors="0" '
+        'skipped="0" time="0.02" timestamp="2026-01-01T00:00:00"' + attribute + '>'
+        + inside + '<testcase classname="test_sample" name="test_pass" time="0.01"/>'
+        '</testsuite></testsuites>' + after,
+        encoding="utf-8",
+    )
+    result = run_audit("--path", str(artifact), "--publication")
+    assert result.returncode == expected
+    if any(marker in result.stdout + result.stderr for marker in ("qa-runner-42", "synthetic")):
+        pytest.fail("publication audit exposed prohibited XML content", pytrace=False)
+
+
 def test_publication_contract_rejects_uninspectable_content(tmp_path: Path, monkeypatch) -> None:
     module = load_module()
     target = tmp_path / "revalidation-report.json"

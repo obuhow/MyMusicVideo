@@ -17,7 +17,6 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r'hostname="[^"]*"'), 'hostname="redacted"'),
     (re.compile(r"/(?:home|Users)/[^/\s\"']+"), "<repo-root>"),
     (re.compile(r"unix:(?:path|abstract)=[^\s\"']+"), "<session-bus>"),
     (re.compile(r"/run/user/\d+"), "<runtime-dir>"),
@@ -65,7 +64,8 @@ def sanitize_file(path: Path) -> bool:
                     parent.remove(child)
         for element in root.iter():
             for key, value in list(element.attrib.items()):
-                if key.casefold() in {
+                if key.rsplit("}", 1)[-1].casefold() in {
+                    "hostname",
                     "uid",
                     "euid",
                     "pid",
