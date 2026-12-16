@@ -84,6 +84,40 @@ THREAD_ENV = {
     "NUMEXPR_NUM_THREADS": "1",
     "PYTHONHASHSEED": "0",
 }
+PUBLICATION_RUN_FIELDS = {
+    "profile",
+    "run",
+    "label",
+    "directory_label",
+    "disk_free_bytes_before",
+    "generate",
+    "validate",
+    "files_sha256",
+    "media_sha256",
+    "content_sha256",
+    "file_count",
+    "media_count",
+    "total_bytes",
+    "manifest_tool_versions",
+    "semantic",
+    "peak_rss_mib",
+    "disk_free_bytes_after",
+    "manifest_status",
+    "run_failure_category",
+}
+PUBLICATION_PROCESS_FIELDS = {
+    "label",
+    "returncode",
+    "timed_out",
+    "timeout_seconds",
+    "wall_seconds",
+    "user_cpu_seconds",
+    "system_cpu_seconds",
+    "percent_cpu",
+    "max_rss_kib",
+    "max_rss_mib",
+    "measured_with_gnu_time",
+}
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -860,6 +894,44 @@ def fixture_results_summary(runs: dict[str, dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
+def _publication_process_result(record: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Keep measured subprocess results, but withhold free-form captured output."""
+    if record is None:
+        return None
+    unknown = set(record) - PUBLICATION_PROCESS_FIELDS - {"log_tail"}
+    if unknown:
+        raise ValueError("unsupported subprocess result for publication")
+    result = {key: value for key, value in record.items() if key in PUBLICATION_PROCESS_FIELDS}
+    if "log_tail" in record:
+        if record.get("timed_out"):
+            result["failure_category"] = "subprocess_timeout"
+        elif record.get("returncode") != 0:
+            result["failure_category"] = "subprocess_nonzero_exit"
+        else:
+            result["failure_category"] = "subprocess_diagnostic_withheld"
+    return result
+
+
+def _publication_run(run: dict[str, Any]) -> dict[str, Any]:
+    """Project a run onto scientific fields safe and necessary to publish."""
+    private_fields = {"fixtures", "error", "manifest_error"}
+    unknown = set(run) - PUBLICATION_RUN_FIELDS - private_fields
+    if unknown:
+        raise ValueError("unsupported run result for publication")
+    result = {
+        key: value
+        for key, value in run.items()
+        if key in PUBLICATION_RUN_FIELDS - {"generate", "validate"}
+    }
+    if "error" in run:
+        result["run_failure_category"] = "insufficient_free_disk"
+    if "manifest_error" in run:
+        result["manifest_status"] = "invalid"
+    result["generate"] = _publication_process_result(run.get("generate"))
+    result["validate"] = _publication_process_result(run.get("validate"))
+    return result
+
+
 def _historical_fixtures(path: Path) -> list[dict[str, Any]]:
     data = json.loads((REPO_ROOT / path).read_text())
     return data.get("fixtures", [])
@@ -1590,12 +1662,17 @@ def write_artifacts(
                 "command_timeout_seconds": timeout_s,
                 "runs": {
                     label: {
-                        "generate": run.get("generate"),
-                        "validate": run.get("validate"),
+                        "generate": _publication_process_result(run.get("generate")),
+                        "validate": _publication_process_result(run.get("validate")),
                         "peak_rss_mib": run.get("peak_rss_mib"),
                         "total_bytes": run.get("total_bytes"),
                         "disk_free_bytes_before": run.get("disk_free_bytes_before"),
                         "disk_free_bytes_after": run.get("disk_free_bytes_after"),
+                        **(
+                            {"run_failure_category": "insufficient_free_disk"}
+                            if "error" in run
+                            else {}
+                        ),
                     }
                     for label, run in runs.items()
                 },
@@ -1609,10 +1686,7 @@ def write_artifacts(
         json.dumps(result["environment"], indent=2, sort_keys=True) + "\n"
     )
     result_for_json = dict(result)
-    result_for_json["runs"] = {
-        label: {key: value for key, value in run.items() if key != "fixtures"}
-        for label, run in runs.items()
-    }
+    result_for_json["runs"] = {label: _publication_run(run) for label, run in runs.items()}
     (report_dir / "revalidation-report.json").write_text(
         json.dumps(result_for_json, indent=2, sort_keys=True) + "\n"
     )

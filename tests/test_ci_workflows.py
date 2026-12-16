@@ -294,6 +294,27 @@ def test_audit_immediately_precedes_upload(workflow: str, artifact: str) -> None
     assert upload_index == audit_index + 1
 
 
+@pytest.mark.parametrize(
+    ("workflow", "artifact", "sanitize_name"),
+    [
+        ("dataset-revalidation.yml", "dataset-revalidation", "Sanitize Gate C JUnit XML"),
+        ("ci.yml", "resource-guard-junit", "Resource Guard test summary"),
+        ("ci.yml", "junit-results", "Sanitize JUnit XML"),
+    ],
+)
+def test_junit_publication_is_sanitized_before_audit(
+    workflow: str, artifact: str, sanitize_name: str
+) -> None:
+    steps, upload = upload_step(workflow, artifact)
+    audit = audit_step(steps, upload)
+    sanitizer = next(step for step in steps if step.get("name") == sanitize_name)
+    sanitizer_index = next(index for index, step in enumerate(steps) if step is sanitizer)
+    audit_index = next(index for index, step in enumerate(steps) if step is audit)
+    assert sanitizer_index < audit_index
+    if workflow == "ci.yml":
+        assert "sanitize_ci_artifact.py" in sanitizer.get("run", "")
+
+
 @pytest.mark.parametrize("workflow", ["ci.yml", "dataset-revalidation.yml"])
 def test_workflows_do_not_use_continue_on_error(workflow: str) -> None:
     assert "continue-on-error" not in load_workflow(workflow)

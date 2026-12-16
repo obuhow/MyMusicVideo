@@ -93,95 +93,21 @@ jobs:
           if not path.exists():
               print("::error title=Gate C::revalidation report missing")
               raise SystemExit(0)
-          data = json.loads(path.read_text())
-
-          def emit(level, title, message):
-              message = str(message).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-              print(f"::{level} title={title}::{message}")
-
-          passed = data["gates_passed"]
-          emit(
-              "notice" if passed else "error",
-              "Gate C verdict",
-              "gating=" + ("PASS" if passed else "FAIL"),
-          )
-          emit(
-              "notice",
-              "Gate C runs",
-              "; ".join(
-                  f"{label}: fixtures={run['semantic']['fixture_count']} "
-                  f"families={run['semantic']['family_count']} "
-                  f"statuses={run['semantic']['status_counts']} "
-                  f"peak_rss_mib={run.get('peak_rss_mib')}"
-                  for label, run in data["runs"].items()
-              ),
-          )
-          emit(
-              "notice",
-              "Gate C reproducibility",
-              "; ".join(
-                  f"{profile}: identical={entry['identical']} files={entry['files_run_a']}/"
-                  f"{entry['files_run_b']} a={entry['content_sha256_run_a']} "
-                  f"b={entry['content_sha256_run_b']} differences={len(entry['differences'])}"
-                  for profile, entry in data["reproducibility"].items()
-              ),
-          )
-          historical = data["historical_comparisons"]
-          for key, label in (
-              ("smoke_vs_historical_manifest", "smoke-vs-manifest"),
-              ("full_vs_historical_full_evidence", "full-vs-full-evidence"),
-          ):
-              entry = historical[key]
-              comparison = entry["comparison"]
-              mismatched = ", ".join(
-                  item["relative_path"] for item in comparison["mismatched"][:6]
-              )
-              emit(
-                  "notice",
-                  f"Gate C historical bytes {label}",
-                  f"byte_compatible={comparison['byte_compatible']} "
-                  f"matched={comparison['matched_entries']}/{comparison['reference_entries']} "
-                  f"mismatched={comparison['mismatched_count']} [{mismatched}] "
-                  f"classification={entry['classification']} "
-                  f"tools_equal={entry.get('tool_versions_equal')}",
-              )
-          emit(
-              "notice",
-              "Gate C lossy MAE",
-              "; ".join(
-                  f"{label}: max={entry['max']} mean={entry['mean']} "
-                  f"validator_40={entry['validator_pass']} exp001_2={entry['exp001_pass']}"
-                  for label, entry in data["mae"]["runs"].items()
-              ),
-          )
-          emit(
-              "notice",
-              "Gate C evidence F02 F03 F05 F07",
-              "; ".join(
-                  f"{name}: passed={entry['passed']}"
-                  for name, entry in data["focus"]["checks"].items()
-              ),
-          )
-          emit(
-              "notice",
-              "Gate C focus history",
-              "; ".join(
-                  f"{profile}: semantic={entry['historical_semantic_compatibility']} "
-                  f"calibration={entry['historical_calibration_compatibility']}"
-                  for profile, entry in data["focus"]["comparisons"].items()
-              ),
-          )
-          environment = data["environment"]
-          emit(
-              "notice",
-              "Gate C environment",
-              f"python={environment['python']} "
-              f"ffmpeg={environment['tools'].get('ffmpeg')} "
-              f"ffprobe={environment['tools'].get('ffprobe')} "
-              f"cpu={environment['cpu_count']} ram_bytes={environment['mem_total_bytes']} "
-              f"image={environment['ci'].get('image_os')}/{environment['ci'].get('image_version')}",
-          )
+          try:
+              data = json.loads(path.read_text(encoding="utf-8"))
+              passed = data.get("gates_passed") is True
+          except (OSError, ValueError):
+              passed = False
+          level = "notice" if passed else "error"
+          verdict = "PASS" if passed else "FAIL"
+          print(f"::{level} title=Gate C verdict::gating={verdict}; diagnostics withheld")
           PY
+
+      - name: Sanitize Gate C JUnit XML
+        if: always()
+        run: |
+          uv run python scripts/sanitize_ci_artifact.py \
+            --path reports/r1-dataset-revalidation/junit.xml
 
       - name: Privacy audit of uploaded artifacts
         id: privacy-audit
@@ -191,7 +117,7 @@ jobs:
         timeout-minutes: 5
         run: |
           uv run python scripts/privacy_audit.py \
-            --path reports/r1-dataset-revalidation --no-tracked
+            --path reports/r1-dataset-revalidation --publication
 
       - name: Upload revalidation artifacts
         # Publish only when the audit of the exact upload path succeeded.

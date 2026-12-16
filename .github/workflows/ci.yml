@@ -45,7 +45,7 @@ jobs:
         run: uv run ruff check .
 
       - name: Pytest with JUnit XML
-        run: uv run pytest -v --junitxml=reports/r1-t2/junit.xml
+        run: uv run pytest -q --junitxml=reports/r1-t2/junit.xml > /tmp/project-pytest.log 2>&1
 
       - name: Sanitize JUnit XML
         if: always()
@@ -61,8 +61,8 @@ jobs:
           if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
             export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           fi
-          PYTHONPATH=tools/resource-guard uv run pytest -v tools/resource-guard/tests \
-            --junitxml=reports/resource-guard/junit.xml
+          PYTHONPATH=tools/resource-guard uv run pytest -q tools/resource-guard/tests \
+            --junitxml=reports/resource-guard/junit.xml > /tmp/resource-guard-pytest.log 2>&1
 
       - name: Resource Guard environment diagnostics
         # Publishes only controller names, availability flags and coarse status.
@@ -72,13 +72,11 @@ jobs:
       - name: Resource Guard test summary
         if: always()
         run: |
+          uv run python scripts/sanitize_ci_artifact.py \
+            --path reports/resource-guard/junit.xml
           uv run python - <<'PY' > reports/resource-guard/annotations.txt
-          import sys
           from pathlib import Path
           import xml.etree.ElementTree as ET
-
-          sys.path.insert(0, "scripts")
-          from sanitize_ci_artifact import sanitize_text
 
           path = Path("reports/resource-guard/junit.xml")
           if path.exists():
@@ -89,20 +87,13 @@ jobs:
                       failure = case.find("error")
                   if failure is None:
                       continue
-                  message = (failure.get("message") or "failed").splitlines()[0][:300]
-                  message = sanitize_text(message)
-                  message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-                  print(f"::error title=Resource Guard {case.get('name')}::{message}")
+                  print("::error title=Resource Guard tests::One or more tests failed; details withheld.")
           PY
           cat reports/resource-guard/annotations.txt
           cat reports/resource-guard/annotations.txt >> "$GITHUB_STEP_SUMMARY"
           uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import sys
           from pathlib import Path
           import xml.etree.ElementTree as ET
-
-          sys.path.insert(0, "scripts")
-          from sanitize_ci_artifact import sanitize_text
 
           path = Path("reports/resource-guard/junit.xml")
           print("### Resource Guard tests")
@@ -115,21 +106,9 @@ jobs:
                   f"- tests: {suite.get('tests')}, failures: {suite.get('failures')}, "
                   f"errors: {suite.get('errors')}, time: {suite.get('time')}s"
               )
-              for case in suite.iter("testcase"):
-                  failure = case.find("failure")
-                  if failure is None:
-                      failure = case.find("error")
-                  if failure is not None:
-                      message = (failure.get("message") or "failed").splitlines()[0][:400]
-                      message = sanitize_text(message)
-                      print(f"- FAIL `{case.get('name')}`: {message}")
+              if int(suite.get("failures", "0")) or int(suite.get("errors", "0")):
+                  print("- One or more tests failed; details withheld.")
           PY
-
-      - name: Sanitize Resource Guard JUnit XML
-        if: always()
-        run: |
-          uv run python scripts/sanitize_ci_artifact.py \
-            --path reports/resource-guard/junit.xml
 
       - name: Privacy audit of Resource Guard artifacts
         id: privacy-audit-resource-guard
@@ -138,7 +117,7 @@ jobs:
         timeout-minutes: 5
         run: |
           uv run python scripts/privacy_audit.py \
-            --path reports/resource-guard/junit.xml --no-tracked
+            --path reports/resource-guard/junit.xml --publication
 
       - name: Upload Resource Guard JUnit XML
         if: always() && !cancelled() && steps.privacy-audit-resource-guard.outcome == 'success'
@@ -165,7 +144,7 @@ jobs:
         timeout-minutes: 5
         run: |
           uv run python scripts/privacy_audit.py \
-            --path reports/r1-t2/junit.xml --no-tracked
+            --path reports/r1-t2/junit.xml --publication
 
       - name: Upload JUnit XML
         if: always() && !cancelled() && steps.privacy-audit-junit.outcome == 'success'

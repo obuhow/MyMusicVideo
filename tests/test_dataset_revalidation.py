@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -10,6 +11,15 @@ SCRIPT = REPO_ROOT / "scripts" / "dataset_revalidation.py"
 
 def load_module():
     spec = importlib.util.spec_from_file_location("dataset_revalidation", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_privacy_audit():
+    spec = importlib.util.spec_from_file_location(
+        "privacy_audit", REPO_ROOT / "scripts" / "privacy_audit.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -481,10 +491,26 @@ def _fake_environment():
         "mem_total_bytes": 8 * 1024**3,
         "disk_free_bytes": 10**10,
         "python": "3.10.12",
-        "libraries": {},
+        "libraries": {
+            "numpy": None,
+            "scipy": None,
+            "soundfile": None,
+            "av": None,
+            "psutil": None,
+        },
         "tools": {"ffmpeg": "4.4.2", "ffprobe": "4.4.2"},
         "git": {"sha": "a" * 40, "branch": "feat/test"},
-        "ci": {},
+        "ci": {
+            "github_workflow": None,
+            "github_run_id": None,
+            "github_run_attempt": None,
+            "github_sha": None,
+            "github_ref_name": None,
+            "runner_os": None,
+            "runner_arch": None,
+            "image_os": None,
+            "image_version": None,
+        },
     }
 
 
@@ -546,6 +572,10 @@ def test_assemble_result_flags_exp001_mae_without_failing_gate():
 
 def test_report_and_artifacts_are_written(tmp_path):
     runs = _fake_runs()
+    runs["smoke-a"]["generate"]["returncode"] = 3
+    runs["smoke-a"]["generate"]["log_tail"] = (
+        "private " + "unix:path=/run/user/4242/bus UID=4242 PID=91"
+    )
     result = dr.assemble_result(runs, _fake_environment(), 600)
     dr.write_junit(tmp_path / "junit.xml", result["checks"], 12.0)
     dr.write_report(tmp_path / "revalidation-report.md", result)
@@ -560,6 +590,20 @@ def test_report_and_artifacts_are_written(tmp_path):
         "tool-versions.json",
     ):
         assert (tmp_path / name).is_file(), name
+    for name in ("revalidation-report.json", "resource-measurements.json"):
+        artifact_text = (tmp_path / name).read_text(encoding="utf-8")
+        assert "unix:path" not in artifact_text
+        assert "4242" not in artifact_text
+    report_data = dr.json.loads((tmp_path / "revalidation-report.json").read_text())
+    published_generate = report_data["runs"]["smoke-a"]["generate"]
+    assert published_generate["returncode"] == 3
+    assert published_generate["wall_seconds"] == 30.0
+    assert published_generate["failure_category"] == "subprocess_nonzero_exit"
+    assert "log_tail" not in published_generate
+    measurements = dr.json.loads((tmp_path / "resource-measurements.json").read_text())
+    assert "log_tail" not in measurements["runs"]["smoke-a"]["generate"]
+    audit = load_privacy_audit().audit_publication(tmp_path)
+    assert audit["status"] == "PASS", json.dumps(audit)
     report = (tmp_path / "revalidation-report.md").read_text()
     for heading in (
         "Semantic validation",
